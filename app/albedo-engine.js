@@ -41,16 +41,17 @@ export function kuwahara(a,w,h,r,preserve=0.7,periodic=true){if(r<=0)return a.sl
 // Orientation-aware sector sampling: structure tensor on luminance, integrated
 // over local support. Sample elongated sectors along tangent to image gradients.
 // Bounded 32 samples per pixel; CPU preview operates at <=512 px by default.
-export function directional(a,w,h,r,preserve,periodic){let grad=new Float32Array(a.length),out=new Float32Array(a.length),idx=(x,n)=>periodic?wrap(x,n):clamp(x,0,n-1);
- const L=(x,y)=>{let p=(idx(y,h)*w+idx(x,w))*3;return lum(a[p],a[p+1],a[p+2]);};
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){let gx=(L(x+1,y)-L(x-1,y))*.5,gy=(L(x,y+1)-L(x,y-1))*.5,p=(y*w+x)*3;grad[p]=gx*gx;grad[p+1]=gx*gy;grad[p+2]=gy*gy;}
- let T=box(grad,w,h,Math.max(1,Math.round(r*.5)),periodic),N=8,samples=Array.from({length:N},(_,k)=>Array.from({length:4},(_,j)=>{let angle=(k+(j%2?.23:-.23))*Math.PI*2/N,rad=j<2?.45:1;return [rad*Math.cos(angle),rad*Math.sin(angle)];}));
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=(y*w+x)*3,A=T[p],B=T[p+1],C=T[p+2],disc=Math.hypot(A-C,2*B),coherence=clamp(disc/(A+C+1e-8)),theta=.5*Math.atan2(2*B,A-C)+Math.PI*.5,ct=Math.cos(theta),st=Math.sin(theta),major=r*(1+.6*coherence),minor=r*(1-.65*coherence),ws=0,R=0,G=0,Bl=0;
-  for(let k=0;k<N;k++){let red=a[p],green=a[p+1],blue=a[p+2],l=lum(red,green,blue),sum=l,sq=l*l;for(let j=0;j<4;j++){let dx=major*samples[k][j][0],dy=minor*samples[k][j][1],xx=idx(Math.round(x+ct*dx-st*dy),w),yy=idx(Math.round(y+st*dx+ct*dy),h),q=(yy*w+xx)*3;red+=a[q];green+=a[q+1];blue+=a[q+2];l=lum(a[q],a[q+1],a[q+2]);sum+=l;sq+=l*l;}
-   let variance=Math.max(0,sq/5-(sum/5)**2),weight=1/(1+Math.pow(variance*900,1.5+preserve*2.5));R+=red*.2*weight;G+=green*.2*weight;Bl+=blue*.2*weight;ws+=weight;}
-  out[p]=R/ws;out[p+1]=G/ws;out[p+2]=Bl/ws;
- }
- return out;
+export function directional(a,w,h,r,preserve,periodic){
+ let grad=new Float32Array(a.length),out=new Float32Array(a.length),luma=new Float32Array(w*h),idx=(x,n)=>periodic?wrap(x,n):clamp(x,0,n-1);
+ for(let i=0;i<luma.length;i++)luma[i]=lum(a[i*3],a[i*3+1],a[i*3+2]);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let gx=(luma[y*w+idx(x+1,w)]-luma[y*w+idx(x-1,w)])*.5,gy=(luma[idx(y+1,h)*w+x]-luma[idx(y-1,h)*w+x])*.5,p=(y*w+x)*3;grad[p]=gx*gx;grad[p+1]=gx*gy;grad[p+2]=gy*gy;}
+ let T=box(grad,w,h,Math.max(1,Math.round(r*.5)),periodic),N=8,angles=32,levels=8,stencils=[];
+ for(let b=0;b<angles;b++)for(let c=0;c<levels;c++){let theta=b*Math.PI/angles,ct=Math.cos(theta),st=Math.sin(theta),coherence=c/(levels-1),major=r*(1+.6*coherence),minor=r*(1-.65*coherence),arr=new Int16Array(N*8);for(let k=0;k<N;k++)for(let j=0;j<4;j++){let angle=(k+(j%2?.23:-.23))*Math.PI*2/N,rad=j<2?.45:1,dx=major*rad*Math.cos(angle),dy=minor*rad*Math.sin(angle),q=k*8+j*2;arr[q]=Math.round(ct*dx-st*dy);arr[q+1]=Math.round(st*dx+ct*dy);}stencils.push(arr);}
+ const exp=1.5+preserve*2.5,lut=new Float32Array(4097);for(let k=0;k<lut.length;k++)lut[k]=1/(1+Math.pow(k/4096*225,exp));
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=(y*w+x)*3,A=T[p],B=T[p+1],C=T[p+2],disc=Math.sqrt((A-C)*(A-C)+4*B*B),coherence=clamp(disc/(A+C+1e-8)),theta=.5*Math.atan2(2*B,A-C)+Math.PI*.5,bin=Math.round(theta/Math.PI*angles)%angles,arr=stencils[bin*levels+Math.round(coherence*(levels-1))],ws=0,R=0,G=0,Bl=0,center=luma[y*w+x];
+ for(let k=0;k<N;k++){let red=a[p],green=a[p+1],blue=a[p+2],sum=center,sq=center*center;for(let q=k*8;q<k*8+8;q+=2){let xx=idx(x+arr[q],w),yy=idx(y+arr[q+1],h),i=yy*w+xx,j=i*3,l=luma[i];red+=a[j];green+=a[j+1];blue+=a[j+2];sum+=l;sq+=l*l;}let variance=Math.max(0,sq*.2-(sum*.2)**2),weight=lut[Math.min(4096,Math.round(variance*16384))];R+=red*.2*weight;G+=green*.2*weight;Bl+=blue*.2*weight;ws+=weight;}
+ out[p]=R/ws;out[p+1]=G/ws;out[p+2]=Bl/ws;
+ }return out;
 }
 export function processImage(bytes,w,h,input={},progress=()=>{}){if(!Number.isInteger(w)||!Number.isInteger(h)||w<2||h<2||w*h>2048*2048||bytes.length!==w*h*4)throw Error("Некорректное изображение или размер");let s=settings(input),a=fromRGBA(bytes),r=Math.max(1,Math.round(Math.min(w,h)*(.003+s.scale*.00040))),periodic=s.seam>0;
  progress(5,"Освещение");if(s.delight){let low=box(a,w,h,Math.max(2,Math.round(Math.min(w,h)*.12)),false),avg=0;for(let i=0;i<low.length;i+=3)avg+=lum(low[i],low[i+1],low[i+2]);avg/=w*h;for(let i=0;i<a.length;i+=3){let l=lum(low[i],low[i+1],low[i+2]),gain=clamp((avg+.08)/(l+.08),.55,1.8),g=1+(gain-1)*s.delight/100;for(let c=0;c<3;c++)a[i+c]=clamp(a[i+c]*g);}}

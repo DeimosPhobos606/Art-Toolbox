@@ -1,0 +1,2 @@
+import {extractHeight,mapRGBA} from "./surface-engine.js?v=063";
+self.onmessage=e=>{let {id,bytes,w,h,settings,kind}=e.data;try{let report=(percent,stage)=>self.postMessage({id,percent,stage}),height=extractHeight(bytes,w,h,settings,report),result=mapRGBA(height,w,h,kind,settings,report);self.postMessage({id,result,height,kind},[result.buffer,height.buffer]);}catch(e){self.postMessage({id,error:e.message});}};

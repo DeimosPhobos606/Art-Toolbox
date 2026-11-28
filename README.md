@@ -2,7 +2,7 @@
 
 ## [Открыть Art Toolbox — актуальная версия](https://deimosphobos606.github.io/Art-Toolbox/workspace.html)
 
-**Art Toolbox 0.7 Beta** — единая рабочая среда для игровых ассетов: Asset Library, Palette Lab, Texture Baker, Material Lab, Mesh Forge и Surface Forge (Albedo Forge доступен как Legacy).
+**Art Toolbox 0.7.1 Beta** — единая рабочая среда для игровых ассетов: Asset Library, Palette Lab, Texture Baker, Material Lab и Mesh Forge (Albedo Forge доступен как Legacy).
 
 Прямой адрес: https://deimosphobos606.github.io/Art-Toolbox/workspace.html
 
@@ -65,3 +65,7 @@ Surface Forge 0.1.1: выбор геометрии, режима 2D/3D и shadin
 ## Mesh Forge 0.1 (Art Toolbox 0.7)
 
 Самостоятельное индексированное ядро геометрии: Box/Beam/Rock/Sphere/Cylinder/Pillar/Arch/Plane, параметры размеров и сегментов, скругление Box/Beam, seeded Rock, трансформации, Height displacement (16-bit grayscale PNG без interlace декодируется в Float32), approximate vertex-clustering decimation, flat/smooth normals. UV примитивов, исходные UV OBJ, Box projection (может пересекаться), Triangle Atlas (непересекающиеся острова по треугольнику, много швов), UV Layout и Checker. Импорт/экспорт OBJ в исходных единицах, новые ревизии в слоте mesh и публикация в Global. Предпросмотр нормализуется отдельно; Auto Fit можно отключить для наблюдения трансформаций. Одна модель, фиксированный неразрушающий порядок параметров. OBJ: до 200 тыс. треугольников, группы сохраняются, нормали пересчитываются, материалы не импортируются. Сессии и старые ревизии входят в снимки, при замене mesh ранее запечённые карты помечаются устаревшими существующей проверкой meshRev. Не полноценный топологический редактор; FBX/GLB import, xatlas/QEM/Boolean и sculpting отложены. В этой версии новые сторонние библиотеки не добавлены.
+
+## 0.7.1
+
+Surface Forge выведен из рабочего каталога и переключателя инструментов. Архивный код, пользовательские карты, исходники, ревизии и сессии сохранены; старые сессии по-прежнему включаются в резервные копии и снимки. Mesh Forge остаётся без изменений до переработки в ручной low-poly моделлер.

@@ -1,4 +1,4 @@
-import {Workspace} from "./core.js?v=0503";
+import {Workspace} from "./core.js?v=060";
 import {GLOBAL_PROJECT,GLOBAL_ASSET,isLibraryAsset,isLibraryProject,libraryAsset,ensureLibrary,libraryKind,copyResource} from "./library-05.js?v=0503";
 import {splitLayout,contextMenu} from "./layout-05.js?v=0503";
 import {SaveState} from "./save-state.js?v=043";
@@ -8,7 +8,7 @@ import {YandexDisk,tokenFromInput,snapshotName,encodeSnapshot,decodeSnapshot,val
 const $=id=>document.getElementById(id), status=t=>$("status").textContent=t;
 import {getTooltipPreference,setTooltipPreference,installTooltips} from "./tooltips.js?v=022";
 let ws,scratch=null,free=false,projectId=null,tab="toolbox",frames=new Map(),busy=false,saveState=null,leaving=false,savingExplicit=false,openedTools=new Set(),cameras=new Map(),libraryScope="asset",libraryUrls=[],libraryRenderId=0;
-const tools={palette:"tools/Palette_Workspace_0.3_05.html?v=0503",baker:"tools/Baker_Workspace_2.0.1_05.html?v=0503",material:"tools/Material_Workspace_0.2_05.html?v=0503"};
+const tools={palette:"tools/Palette_Workspace_0.3_05.html?v=0503",baker:"tools/Baker_Workspace_2.0.1_05.html?v=0503",material:"tools/Material_Workspace_0.2_05.html?v=0503",albedo:"tools/Albedo_Workspace_0.1.html?v=060"};
 const guard=fn=>async(...args)=>{try{await fn(...args)}catch(e){status("Ошибка: "+e.message)}};
 function btn(text,fn,active=false){let b=document.createElement("button");b.textContent=text;b.classList.toggle("active",active);b.onclick=guard(fn);return b;}
 
@@ -37,7 +37,7 @@ async function ensureScratch(){if(!scratch){scratch=await createScratch();observ
 function download(blob,name){let url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function flush(){for(let f of frames.values())if(typeof f.contentWindow?.toolFlush==="function")await f.contentWindow.toolFlush();await ws.tail;await scratch?.tail;}
 async function switchAsset(fn){if(busy)return;busy=true;try{let last=tab;await flush();await fn();free=false;projectId=active()?.projectId||projectId;for(let f of frames.values())f.remove();frames.clear();await open(last,false);}finally{busy=false;}}
-const toolNames={palette:"Palette Lab",baker:"Texture Baker",material:"Material Lab"};
+const toolNames={palette:"Palette Lab",baker:"Texture Baker",material:"Material Lab",albedo:"Albedo Forge"};
 async function open(name,save=true){if(!["library","toolbox",...Object.keys(tools)].includes(name))return;if(save){if(busy)return;busy=true;}try{if(save)await flush();let isTool=Object.prototype.hasOwnProperty.call(tools,name);if(isTool&&!active())await ensureScratch();tab=name;$("toolStatus").textContent=isTool?toolNames[name]:"";if(isTool)openedTools.add(name);$("library").hidden=name!=="library";$("toolbox").hidden=name!=="toolbox";$("editor").hidden=!isTool;for(let frame of frames.values())frame.contentWindow?.toolTooltipRefresh?.();if(isTool){let f=frames.get(name);if(!f){f=document.createElement("iframe");f.title=toolNames[name];f.src=tools[name]+"&asset="+encodeURIComponent(scopeId());frames.set(name,f);$("frames").append(f);}for(let [k,v] of frames)v.hidden=k!==name;$("toolTitle").textContent=toolNames[name];if(typeof f.contentWindow?.toolRefresh==="function")await f.contentWindow.toolRefresh();}document.querySelectorAll("[data-tab]").forEach(b=>{let selected=b.dataset.tab===(isTool?"toolbox":name);b.classList.toggle("active",selected);b.setAttribute("aria-pressed",String(selected));});render();}finally{if(save)busy=false;}}
 
 function render(){let a=active();renderContext(a);renderTabs();if(!$("resourceDrawer").hidden)renderBrowser().catch(e=>status(e.message));$("assetTitle").textContent=a?.name||"Asset Library";$("projects").replaceChildren();$("assets").replaceChildren();$("resources").replaceChildren();if(!ws.state.projects.some(p=>p.id===projectId&&!isLibraryProject(p)))projectId=a?.projectId||ws.state.projects.find(p=>!isLibraryProject(p))?.id||null;

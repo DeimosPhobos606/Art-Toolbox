@@ -24,9 +24,9 @@ function box(a,w,h,r,periodic){if(r<=0)return a.slice();let tmp=new Float32Array
 // interior, while the wrapped seam is replaced by an overlapping interior strip.
 // It is not patch quilting. Wide blends may ghost structured photographs.
 export function tile(a,w,h,amount,band,ox=0,oy=0){if(!amount&&ox===0&&oy===0)return a.slice();let out=new Float32Array(a.length),sx=Math.round(w*ox/100),sy=Math.round(h*oy/100),hx=Math.floor(w/2),hy=Math.floor(h/2),bw=Math.max(1,w*band*.005),bh=Math.max(1,h*band*.005);
- for(let y=0;y<h;y++){let Y=wrap(y+sy,h),y1=wrap(Y+hy,h),wy=amount*(1-smooth(Math.abs(Y-(h-hy)) /bh));for(let x=0;x<w;x++){let X=wrap(x+sx,w),x1=wrap(X+hx,w),wx=amount*(1-smooth(Math.abs(X-(w-hx))/bw));let p=(y*w+x)*3,i=(y1*w+x1)*3,j=(y1*w+X)*3,k=(Y*w+x1)*3,l=(Y*w+X)*3;for(let c=0;c<3;c++)out[p+c]=(a[i+c]*(1-wx)+a[j+c]*wx)*(1-wy)+(a[k+c]*(1-wx)+a[l+c]*wx)*wy;}}
+ for(let y=0;y<h;y++){let Y=wrap(y+sy,h),y1=wrap(Y+hy,h),wy=1-smooth(Math.abs(Y-(h-hy)) /bh);for(let x=0;x<w;x++){let X=wrap(x+sx,w),x1=wrap(X+hx,w),wx=1-smooth(Math.abs(X-(w-hx))/bw);let p=(y*w+x)*3,i=(y1*w+x1)*3,j=(y1*w+X)*3,k=(Y*w+x1)*3,l=(Y*w+X)*3;for(let c=0;c<3;c++)out[p+c]=(a[i+c]*(1-wx)+a[j+c]*wx)*(1-wy)+(a[k+c]*(1-wx)+a[l+c]*wx)*wy;}}
  // At partial strength, blend with original (full strength is the periodic result).
- if(amount<1)for(let i=0;i<out.length;i++)out[i]=a[i]*(1-amount)+out[i]*amount;
+ if(amount<1)for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=(y*w+x)*3,q=(wrap(y+sy,h)*w+wrap(x+sx,w))*3;for(let c=0;c<3;c++)out[p+c]=a[q+c]*(1-amount)+out[p+c]*amount;}
  return out;
 }
 // Four overlapping quadrant means and luminance variances using summed area tables.
@@ -44,9 +44,9 @@ export function kuwahara(a,w,h,r,preserve=0.7,periodic=true){if(r<=0)return a.sl
 export function directional(a,w,h,r,preserve,periodic){let grad=new Float32Array(a.length),out=new Float32Array(a.length),idx=(x,n)=>periodic?wrap(x,n):clamp(x,0,n-1);
  const L=(x,y)=>{let p=(idx(y,h)*w+idx(x,w))*3;return lum(a[p],a[p+1],a[p+2]);};
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let gx=(L(x+1,y)-L(x-1,y))*.5,gy=(L(x,y+1)-L(x,y-1))*.5,p=(y*w+x)*3;grad[p]=gx*gx;grad[p+1]=gx*gy;grad[p+2]=gy*gy;}
- let T=box(grad,w,h,Math.max(1,Math.round(r*.5)),periodic),N=8;
+ let T=box(grad,w,h,Math.max(1,Math.round(r*.5)),periodic),N=8,samples=Array.from({length:N},(_,k)=>Array.from({length:4},(_,j)=>{let angle=(k+(j%2?.23:-.23))*Math.PI*2/N,rad=j<2?.45:1;return [rad*Math.cos(angle),rad*Math.sin(angle)];}));
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let p=(y*w+x)*3,A=T[p],B=T[p+1],C=T[p+2],disc=Math.hypot(A-C,2*B),coherence=clamp(disc/(A+C+1e-8)),theta=.5*Math.atan2(2*B,A-C)+Math.PI*.5,ct=Math.cos(theta),st=Math.sin(theta),major=r*(1+.6*coherence),minor=r*(1-.65*coherence),ws=0,R=0,G=0,Bl=0;
-  for(let k=0;k<N;k++){let red=a[p],green=a[p+1],blue=a[p+2],l=lum(red,green,blue),sum=l,sq=l*l;for(let j=0;j<4;j++){let angle=(k+(j%2?.23:-.23))*Math.PI*2/N,rad=j<2?.45:1,dx=major*rad*Math.cos(angle),dy=minor*rad*Math.sin(angle),xx=idx(Math.round(x+ct*dx-st*dy),w),yy=idx(Math.round(y+st*dx+ct*dy),h),q=(yy*w+xx)*3;red+=a[q];green+=a[q+1];blue+=a[q+2];l=lum(a[q],a[q+1],a[q+2]);sum+=l;sq+=l*l;}
+  for(let k=0;k<N;k++){let red=a[p],green=a[p+1],blue=a[p+2],l=lum(red,green,blue),sum=l,sq=l*l;for(let j=0;j<4;j++){let dx=major*samples[k][j][0],dy=minor*samples[k][j][1],xx=idx(Math.round(x+ct*dx-st*dy),w),yy=idx(Math.round(y+st*dx+ct*dy),h),q=(yy*w+xx)*3;red+=a[q];green+=a[q+1];blue+=a[q+2];l=lum(a[q],a[q+1],a[q+2]);sum+=l;sq+=l*l;}
    let variance=Math.max(0,sq/5-(sum/5)**2),weight=1/(1+Math.pow(variance*900,1.5+preserve*2.5));R+=red*.2*weight;G+=green*.2*weight;Bl+=blue*.2*weight;ws+=weight;}
   out[p]=R/ws;out[p+1]=G/ws;out[p+2]=Bl/ws;
  }

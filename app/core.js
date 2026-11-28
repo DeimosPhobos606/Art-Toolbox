@@ -24,9 +24,9 @@ export class Workspace extends EventTarget{
  async removeResource(assetId,resourceId){return this.transact(async(s,ops)=>{
   this.asset(s,assetId);let r=s.resources.find(x=>x.assetId===assetId&&x.id===resourceId);if(!r)throw Error("Ресурс не найден");
   s.resources=s.resources.filter(x=>x.id!==r.id);for(let i=1;i<=r.revision;i++)ops.push({store:"blobs",key:r.id+":"+i,remove:true});
-  for(let tool of ["palette","baker","material","albedo"]){let key=assetId+":"+tool,session=await this.store.read("sessions",key);if(!session)continue;
+  for(let tool of ["palette","baker","material","albedo","surface"]){let key=assetId+":"+tool,session=await this.store.read("sessions",key);if(!session)continue;
    let next=structuredClone(session),changed=false;
-   if((tool==="palette"||tool==="albedo")&&next.sourceId===r.id){next.sourceId=null;changed=true;}
+   if((tool==="palette"||tool==="albedo"||tool==="surface")&&next.sourceId===r.id){next.sourceId=null;changed=true;}
    if(tool==="material"&&next.graph?.nodes){for(let n of next.graph.nodes)if(n.params?.resource===r.id){delete n.params.resource;delete n.params.resourceSlot;changed=true;}}
    if(tool==="baker"){
     if(r.slot==="mesh"){delete next.bakeState;next.meshRev="";next.mapEngines={};changed=true;}
@@ -39,7 +39,7 @@ export class Workspace extends EventTarget{
  async removeProject(projectId){return this.transact((s,ops)=>{if(!s.projects.some(p=>p.id===projectId))throw Error("Проект не найден");this.removeAssets(s,ops,new Set(s.assets.filter(a=>a.projectId===projectId).map(a=>a.id)));s.projects=s.projects.filter(p=>p.id!==projectId);});}
  removeAssets(s,ops,ids){
   for(let r of s.resources.filter(r=>ids.has(r.assetId)))for(let i=1;i<=r.revision;i++)ops.push({store:"blobs",key:r.id+":"+i,remove:true});
-  for(let a of ids)for(let tool of ["palette","baker","material","albedo"])ops.push({store:"sessions",key:a+":"+tool,remove:true});
+  for(let a of ids)for(let tool of ["palette","baker","material","albedo","surface"])ops.push({store:"sessions",key:a+":"+tool,remove:true});
   s.resources=s.resources.filter(r=>!ids.has(r.assetId));s.assets=s.assets.filter(a=>!ids.has(a.id));if(ids.has(s.active))s.active=s.assets.find(a=>!a.internal&&!a.id.startsWith("__at_"))?.id||null;
  }
  async get(assetId,resourceId,revision){await this.tail;let r=this.list(assetId).find(x=>x.id===resourceId);if(!r)throw Error("Resource not found");let blob=await this.store.read("blobs",r.id+":"+(revision||r.revision));if(!blob)throw Error("Missing resource file");return {resource:r,blob};}

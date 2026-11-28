@@ -8,7 +8,7 @@ import {YandexDisk,tokenFromInput,snapshotName,encodeSnapshot,decodeSnapshot,val
 const $=id=>document.getElementById(id), status=t=>$("status").textContent=t;
 import {getTooltipPreference,setTooltipPreference,installTooltips} from "./tooltips.js?v=022";
 let ws,scratch=null,free=false,projectId=null,tab="toolbox",frames=new Map(),busy=false,saveState=null,leaving=false,savingExplicit=false,openedTools=new Set(),cameras=new Map(),libraryScope="asset",libraryUrls=[],libraryRenderId=0;
-const tools={palette:"tools/Palette_Workspace_0.3_05.html?v=0503",baker:"tools/Baker_Workspace_2.0.1_05.html?v=0503",material:"tools/Material_Workspace_0.2_05.html?v=0503",albedo:"tools/Albedo_Workspace_0.1.html?v=061"};
+const tools={palette:"tools/Palette_Workspace_0.3_05.html?v=0503",baker:"tools/Baker_Workspace_2.0.1_05.html?v=0503",material:"tools/Material_Workspace_0.2_05.html?v=0503",albedo:"tools/Albedo_Workspace_0.1.html?v=062"};
 const guard=fn=>async(...args)=>{try{await fn(...args)}catch(e){status("Ошибка: "+e.message)}};
 function btn(text,fn,active=false){let b=document.createElement("button");b.textContent=text;b.classList.toggle("active",active);b.onclick=guard(fn);return b;}
 

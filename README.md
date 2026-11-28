@@ -2,7 +2,7 @@
 
 ## [Открыть Art Toolbox — актуальная версия](https://deimosphobos606.github.io/Art-Toolbox/workspace.html)
 
-**Art Toolbox 0.8 Beta** — единая рабочая среда для игровых ассетов: Asset Library, Palette Lab, Texture Baker, Material Lab и Modeler Room (Albedo Forge доступен как Legacy).
+**Art Toolbox 0.8.1 Beta** — единая рабочая среда для игровых ассетов: Asset Library, Palette Lab, Texture Baker, Material Lab (Albedo Forge доступен как Legacy).
 
 Прямой адрес: https://deimosphobos606.github.io/Art-Toolbox/workspace.html
 
@@ -73,3 +73,7 @@ Surface Forge выведен из рабочего каталога и пере�
 ## Modeler Room 0.1 (Art Toolbox 0.8)
 
 Новый ручной полигональный редактор вместо генератора Mesh Forge. Несколько объектов, Quad/N-gon с триангуляцией только для отображения/экспорта, Object/Edit, vertex/edge/face selection, Shift-мультивыделение, Box select, X-Ray, Wire, grid, камера MMB/Shift+MMB/wheel, Numpad 1/3/7/5. G/R/S (оси и числовой ввод), E Extrude Face Region / Boundary Edge, I Inset (по отдельным граням), M Merge, Delete, Fill замкнутого граничного контура, Split Edge, Duplicate Object/Face, Undo/Redo, OBJ import/export, публикация в Baker и Global. Сцена сохраняется отдельной сессией modeler; прежние сессии meshforge и surface остаются в резервных копиях. OBJ импортирует позиции и полигональные контуры без исходных UV/материалов, экспорт строит простой непересекающийся атлас на полигон, normals flat/smooth. Это первая low-poly версия: нет полноценного half-edge, Bevel/Loop Cut/Knife/Boolean/UV unwrap, интерактивные осевые маркеры пока визуальные, Export OBJ сохраняет полигоны; публикация в Baker триангулирует их. Собственный WebGL-вьюпорт для выбора топологии; CPU обработка, без новых библиотек.
+
+## 0.8.1
+
+Mesh Forge / Modeler Room выведены из рабочего каталога и переключателя инструментов. Исторический код, сцены, исходники, опубликованные модели и ревизии сохранены; резервные копии включают обе архивные сессии. Основные инструменты не изменены.

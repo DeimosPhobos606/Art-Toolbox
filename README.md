@@ -2,7 +2,7 @@
 
 ## [Открыть Art Toolbox — актуальная версия](https://deimosphobos606.github.io/Art-Toolbox/workspace.html)
 
-**Art Toolbox 0.6.1 Beta** — единая рабочая среда для игровых ассетов: Asset Library, Palette Lab, Texture Baker, Material Lab и Surface Forge (Albedo Forge доступен как Legacy).
+**Art Toolbox 0.6.2 Beta** — единая рабочая среда для игровых ассетов: Asset Library, Palette Lab, Texture Baker, Material Lab и Surface Forge (Albedo Forge доступен как Legacy).
 
 Прямой адрес: https://deimosphobos606.github.io/Art-Toolbox/workspace.html
 
@@ -59,3 +59,5 @@ Material Lab: Undo/Redo (до 80 снимков графа), контекстн�
 ## Surface Forge 0.1 — Photo to Height
 
 Независимая реализация многомасштабного разложения яркости (разности сглаженных сигналов, восемь регулируемых полос), без использования кода Materialize/DeepBump. Подготовка фото, компенсация широкого освещения, выбор канала, уровни/гамма, инверсия, автоматический диапазон 1–99%, Histogram Range, сглаживание, эрозия/дилатация, приближённая направленная slope-фильтрация и сопряжение краёв. Float32 Height; нативный grayscale 16-bit PNG без преобразования через 8-bit canvas. Normal (OpenGL/DirectX), Curvature, локальный AO — 8-bit PNG. Реальная деформация сетки 128×128 в предпросмотре Displacement. CPU Worker, предпросмотр 256/512², полный экспорт до 2048². Результаты в Asset/Global, пресеты, снимки и сессии. Исходная фотография декодируется браузером в 8-bit RGBA; 16-bit экспорт не восстанавливает утраченную исходную точность, но сохраняет дробные значения расчёта. Рельеф оценочный, цвет и освещение могут ошибочно трактоваться как высота. Нейросетей нет. Albedo Forge сохранён как Legacy, его сессии и данные не удаляются.
+
+Surface Forge 0.1.1: выбор геометрии, режима 2D/3D и shading независим. Пересчёт Height/Normal/AO/Curvature не меняет режим отображения; Lit и Clay используют одну и ту же деформированную сетку. Shading и 2D/3D сохраняются в сессии. При изменении только производных карт меш не пересоздаётся. Lit — освещение выбранной карты на геометрии, а не многоканальный PBR.

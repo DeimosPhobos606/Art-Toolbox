@@ -1,5 +1,5 @@
 import {connect,canvasBlob,fileFrom,debounceSave} from "./bridge.js?v=0503";
-import {createViewer} from "./viewer-05.js?v=0503";
+import {createViewer} from "./viewer-05.js?v=064";
 import {splitLayout} from "./layout-05.js?v=0503";
 import {installTooltips} from "./tooltips.js?v=022";
 import {defaults,presets,settings,reliefMesh} from "./surface-engine.js?v=063";
@@ -7,11 +7,11 @@ import {png16} from "./png16.js?v=063";
 const $=id=>document.getElementById(id),msg=t=>{$("status").textContent=t;},api=connect("surface");
 let params={...presets.sculpted},preset="sculpted",crop={zoom:100,x:0,y:0,rotation:0},source=null,sourceId=null,sourceRev="",sourceName="Demo",viewMode="result",ready=false,loading=false,sourceTask=Promise.resolve(),worker=null,sequence=0,revision=0,resultRevision=-1,resultSize=0,result=null,height=null,resultKind="",original=null,autoTimer=null,job=null,history=[],future=[],lastHistory="",historyTimer=0,meshRev="";
 const canvas=(w,h=w)=>Object.assign(document.createElement("canvas"),{width:w,height:h});
-const viewer=createViewer($("view3d"),msg,{panel:$("viewport"),image:$("view2d"),key:"surface",initial:"2d"});
+const viewer=createViewer($("view3d"),msg,{panel:$("viewport"),image:$("view2d"),key:"surface",initial:"2d",onMode:()=>{if(ready)saver?.schedule();},onShading:()=>{if(ready)saver?.schedule();}});
 const split=splitLayout($("layout"),"surface",{columns:[{id:"input",panel:$("inputs"),size:220,min:155,max:420},{id:"properties",panel:$("properties"),side:"right",size:285,min:185,max:500}]});
 $("resetLayout").onclick=()=>split.reset();window.toolLayoutReset=()=>split.reset();
 const previewSize=()=>Math.min(+$("previewSize").value,+$("resolution").value);
-const saver=api?debounceSave(()=>api.save({version:1,params,preset,crop,sourceId,resolution:$("resolution").value,auto:$("auto").checked,map:$("map").value,previewSize:$("previewSize").value,viewMode,primitive:$("primitive").value,view:viewer.getState()}),e=>msg("Не сохранено: "+e.message)):null;
+const saver=api?debounceSave(()=>api.save({version:1,params,preset,crop,sourceId,resolution:$("resolution").value,auto:$("auto").checked,map:$("map").value,previewSize:$("previewSize").value,viewMode,primitive:$("primitive").value,displayMode:viewer.mode,shading:viewer.shading,view:viewer.getState()}),e=>msg("Не сохранено: "+e.message)):null;
 const groups=[
  ["Frequency Equalizer",[["macro","Macro >128 px",0,200,"Самые крупные формы; масштаб условный, относительно тайла 1024²."],["b128","128 px",0,200,"Крупный рельеф."],["b64","64 px",0,200,"Крупные и средние формы."],["b32","32 px",0,200,"Средние детали."],["b16","16 px",0,200,"Сколы и небольшие формы."],["b8","8 px",0,200,"Мелкий рельеф."],["b4","4 px",0,200,"Микродетали."],["b2","2 px / Micro",0,200,"Остаточный высокочастотный сигнал."]]],
  ["Height",[["delight","Remove Lighting",0,100,"Вычитает широкие изменения яркости; не отделяет цвет от геометрии достоверно."],["black","Input Black",0,99,"Чёрная точка."],["white","Input White",1,100,"Белая точка."],["gamma","Gamma ×100",10,400,"Средние тона."],["range","Histogram Range",0,100,"Сжимает высоту относительно 0.5."],["blur","Smooth",0,100,"Сглаживает Height."],["morph","Erode / Dilate",-100,100,"Отрицательные значения сужают светлые области, положительные расширяют."],["slope","Slope Filter",0,100,"Приближённая фильтрация вдоль градиента высоты, не точный Substance Slope Blur."]]],
@@ -44,9 +44,9 @@ for(let b of document.querySelectorAll("[data-view]"))b.onclick=()=>selectView(b
 function abortError(){return Object.assign(Error("Обработка отменена"),{name:"AbortError"});}
 function stopJob(report=true){if(worker){worker.terminate();worker=null;sequence++;let old=job;job=null;old?.reject(abortError());}buttons();if(report)msg("Обработка отменена");}
 function run(n){clearTimeout(autoTimer);stopJob(false);if(!source)return Promise.reject(Error("Импортируй фотографию"));if(![256,512,1024,2048].includes(n))return Promise.reject(Error("Некорректное разрешение"));
- let own=++sequence,rev=revision,kind=$("map").value,orig=drawCrop(n),data=orig.getContext("2d").getImageData(0,0,n,n).data;
+ let own=++sequence,rev=revision,kind=$("map").value,computedHeightKey=heightSettingsKey(n),orig=drawCrop(n),data=orig.getContext("2d").getImageData(0,0,n,n).data;
  $("progress").value=0;msg("CPU · обработка "+n+"²");worker=new Worker(new URL("./surface-worker.js?v=063",import.meta.url),{type:"module"});buttons();
- return new Promise((resolve,reject)=>{job={resolve,reject};let cleanup=()=>{worker?.terminate();worker=null;job=null;buttons();};worker.onmessage=e=>{let d=e.data;if(d.id!==own||own!==sequence)return;if(d.error){cleanup();msg(d.error);reject(Error(d.error));return;}if(d.result){try{if(rev!==revision)throw abortError();let c=canvas(n);c.getContext("2d").putImageData(new ImageData(d.result,n,n),0,0);result=c;height=d.height;resultKind=kind;original=orig;resultSize=n;resultRevision=rev;$("seamInfo").textContent="Float32 Height · "+kind.toUpperCase();$("seamInfo").title="Высота рассчитана из яркости, а не измерена."; $("resultInfo").textContent=n+" × "+n+(n<+$("resolution").value?" · Preview":" · Full");drawPreview();updateRelief();$("progress").value=100;cleanup();msg("Готово · "+n+"²");resolve(c);}catch(e){cleanup();reject(e);}}else{$("progress").value=d.percent;msg(d.stage+" · "+d.percent+"%");}};
+ return new Promise((resolve,reject)=>{job={resolve,reject};let cleanup=()=>{worker?.terminate();worker=null;job=null;buttons();};worker.onmessage=e=>{let d=e.data;if(d.id!==own||own!==sequence)return;if(d.error){cleanup();msg(d.error);reject(Error(d.error));return;}if(d.result){try{if(rev!==revision)throw abortError();let c=canvas(n);c.getContext("2d").putImageData(new ImageData(d.result,n,n),0,0);result=c;height=d.height;heightKey=computedHeightKey;resultKind=kind;original=orig;resultSize=n;resultRevision=rev;$("seamInfo").textContent="Float32 Height · "+kind.toUpperCase();$("seamInfo").title="Высота рассчитана из яркости, а не измерена."; $("resultInfo").textContent=n+" × "+n+(n<+$("resolution").value?" · Preview":" · Full");drawPreview();updateRelief();$("progress").value=100;cleanup();msg("Готово · "+n+"²");resolve(c);}catch(e){cleanup();reject(e);}}else{$("progress").value=d.percent;msg(d.stage+" · "+d.percent+"%");}};
  worker.onerror=e=>{cleanup();let err=Error(e.message||"Ошибка CPU Worker");msg(err.message);reject(err);};worker.postMessage({id:own,bytes:data,w:n,h:n,settings:{...params},kind},[data.buffer]);});
 }
 const dataCopy=c=>c.getContext("2d").getImageData(0,0,c.width,c.height).data;
@@ -57,7 +57,7 @@ $("resolution").onchange=()=>invalidate();$("previewSize").onchange=()=>invalida
 $("reset").onclick=()=>{params={...(presets[preset]||defaults)};sync();invalidate();};
 $("rotate").onclick=()=>{crop.rotation=(crop.rotation+90)%360;invalidate();};
 $("resetCrop").onclick=()=>{crop={zoom:100,x:0,y:0,rotation:0};sync();invalidate();};
-function installSource(im,name,id=null,rev=""){source?.close?.();source=im;sourceName=name;sourceId=id;sourceRev=rev;$("sourceName").textContent=name;crop={zoom:100,x:0,y:0,rotation:0};sync();drawThumb();original=drawCrop(512);result=null;height=null;resultSize=0;resultKind="";drawPreview();invalidate(false);}
+function installSource(im,name,id=null,rev=""){source?.close?.();source=im;sourceName=name;sourceId=id;sourceRev=rev;$("sourceName").textContent=name;crop={zoom:100,x:0,y:0,rotation:0};sync();drawThumb();original=drawCrop(512);result=null;height=null;resultSize=0;resultKind="";reliefMeshKey="";if($("primitive").value==="relief")viewer.setMesh(viewer.primitive("plane"),"surface-relief");drawPreview();invalidate(false);}
 async function decode(blob){if(blob.size>40*1024*1024)throw Error("Файл больше 40 МБ");let im=await createImageBitmap(blob);if(im.width<2||im.height<2||im.width*im.height>64e6){im.close();throw Error("Размер фотографии не поддерживается");}return im;}
 async function loadResource(r){if(loading)throw Error("Дождись загрузки фотографии");if(!r||r.kind!=="texture")throw Error("Выбери текстуру");let key=r.id+":"+r.revision;if(sourceRev===key)return;loading=true;buttons();try{let {blob}=await api.get(r.id);let im=await decode(blob);installSource(im,r.name,r.id,key);$("sourcePick").value=r.id;}finally{loading=false;buttons();}}
 function demo(){let c=canvas(512),ctx=c.getContext("2d"),im=ctx.createImageData(512,512);for(let y=0;y<512;y++)for(let x=0;x<512;x++){let p=(y*512+x)*4,L=.52+.11*Math.sin(x*.021+y*.011)+.08*Math.cos(x*.047-y*.028)+.09*Math.sin(Math.sin(y*.014)*4+x*.034)+.045*Math.sin(x*.49+y*.39)+.055*(Math.sin(x*12.9898+y*78.233)*43758.5453%1);im.data[p]=L*255;im.data[p+1]=L*238;im.data[p+2]=L*205;im.data[p+3]=255;}ctx.putImageData(im,0,0);installSource(c,"Demo · синтетическая поверхность");$("sourcePick").value="";}
@@ -66,8 +66,27 @@ $("import").onclick=()=>{if(!loading)$("file").click();};$("file").onchange=hand
 function refreshList(){let list=api?.list()||[];$("sourcePick").replaceChildren(new Option("Demo",""),...list.filter(r=>r.kind==="texture"&&!r.slot.startsWith("surface:map:")).map(r=>new Option(r.name+" · r"+r.revision,r.id)));$("sourcePick").value=sourceId||"";return list;}
 $("sourcePick").onchange=handle(async()=>{if(loading){$("sourcePick").value=sourceId||"";throw Error("Дождись загрузки фотографии");}let id=$("sourcePick").value;if(!id){demo();return;}await loadResource(api.list().find(r=>r.id===id));});
 async function refresh(){let list=refreshList();if(sourceId){let r=list.find(r=>r.id===sourceId);if(!r)demo();else if(r.id+":"+r.revision!==sourceRev)await loadResource(r);}}
-function updateRelief(){if($("primitive").value!=="relief"||!height||!resultSize)return;viewer.setIdentity("surface-relief");viewer.setMesh(reliefMesh(height,resultSize,resultSize,params.displacement,128));viewer.setMode("clay");}
-async function setPrimitive(){if($("primitive").value==="relief"){updateRelief();viewer.setView("3d");viewer.setMode("clay");}else{viewer.setIdentity("primitive:"+$("primitive").value);viewer.setMesh(viewer.primitive($("primitive").value));viewer.setMode("unlit");}if(ready)saver?.schedule();}
+// Geometry and shading are independent. Recalculating any map must never
+// change 2D/3D, shading, or the selected preview mesh.
+let reliefMeshKey="",heightKey="";
+function heightSettingsKey(n){let p={...params};for(let k of ["normal","normalY","curvature","ao","aoRadius","displacement"])delete p[k];return JSON.stringify([sourceRev,sourceName,crop,n,p]);}
+function updateRelief(){
+ if($("primitive").value!=="relief"||!height||!resultSize)return;
+ // Derived map parameters do not affect height; avoid redundant mesh uploads.
+ let key=heightKey+":"+params.displacement;
+ if(key===reliefMeshKey)return;
+ viewer.setMesh(reliefMesh(height,resultSize,resultSize,params.displacement,128),"surface-relief");
+ reliefMeshKey=key;
+}
+async function setPrimitive(show3d=true){
+ reliefMeshKey="";
+ if($("primitive").value==="relief"){
+  if(height&&resultSize)updateRelief();else viewer.setMesh(viewer.primitive("plane"),"surface-relief");
+ }else viewer.setMesh(viewer.primitive($("primitive").value),"primitive:"+$("primitive").value);
+ // Only an explicit geometry selection enters 3D; initialization does not.
+ if(show3d)viewer.setView("3d");
+ if(ready)saver?.schedule();
+}
 $("primitive").onchange=handle(setPrimitive);
 function filename(kind=resultKind||$("map").value){return sourceName.replace(/\.[^.]+$/,"").replace(/[^\wа-яё-]+/gi,"_").slice(0,70)+"_"+kind+(kind==="height"?"_16bit":"")+".png";}
 function download(blob,name){let u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
@@ -79,5 +98,5 @@ $("savePreset").disabled=!api;$("savePreset").onclick=handle(async()=>{let name=
 window.toolUseResource=async r=>{if(r.kind==="texture"){refreshList();await loadResource(r);}else if(r.kind==="preset"&&r.meta?.presetType==="surface"){let {blob}=await api.get(r.id),s=JSON.parse(await blob.text());if(s.version!==1)throw Error("Неверный пресет Surface");params=settings(s.params);preset=presets[s.preset]?s.preset:"sculpted";sync();invalidate();}};
 window.toolRefresh=async()=>{await initTask;await refresh();viewer.syncCamera();};
 window.toolFlush=async()=>{await initTask;await sourceTask;if(loading)throw Error("Дождись загрузки фотографии");await saver?.flush();};
-let initTask=(async()=>{try{refreshList();let s=api?await api.session():{};if(s.version===1){params=settings(s.params);preset=presets[s.preset]?s.preset:"sculpted";$("resolution").value=["256","512","1024","2048"].includes(s.resolution)?s.resolution:"1024";$("auto").checked=s.auto!==false;$("map").value=["height","normal","curvature","ao"].includes(s.map)?s.map:"height";$("previewSize").value=s.previewSize==="512"?"512":"256";let r=api.list().find(r=>r.id===s.sourceId);if(r)await loadResource(r);else demo();if(s.crop){crop={zoom:Math.max(100,Math.min(300,Number(s.crop.zoom)||100)),x:Math.max(-100,Math.min(100,Number(s.crop.x)||0)),y:Math.max(-100,Math.min(100,Number(s.crop.y)||0)),rotation:[0,90,180,270].includes(s.crop.rotation)?s.crop.rotation:0};}if(["relief","sphere","cube","plane"].includes(s.primitive))$("primitive").value=s.primitive;await setPrimitive();if(s.view)viewer.restoreState(s.view);if(["result","original","compare","tile"].includes(s.viewMode))selectView(s.viewMode);}else {demo();await setPrimitive();}sync();drawThumb();ready=true;lastHistory=snapshot();historyUI();clearTimeout(autoTimer);if($("auto").checked&&source)run(previewSize()).catch(e=>{if(e.name!=="AbortError")msg(e.message);});}catch(e){ready=true;if(e.name!=="AbortError")msg(e.message);}finally{buttons();}})();
+let initTask=(async()=>{try{refreshList();let s=api?await api.session():{};if(s.version===1){params=settings(s.params);preset=presets[s.preset]?s.preset:"sculpted";$("resolution").value=["256","512","1024","2048"].includes(s.resolution)?s.resolution:"1024";$("auto").checked=s.auto!==false;$("map").value=["height","normal","curvature","ao"].includes(s.map)?s.map:"height";$("previewSize").value=s.previewSize==="512"?"512":"256";let r=api.list().find(r=>r.id===s.sourceId);if(r)await loadResource(r);else demo();if(s.crop){crop={zoom:Math.max(100,Math.min(300,Number(s.crop.zoom)||100)),x:Math.max(-100,Math.min(100,Number(s.crop.x)||0)),y:Math.max(-100,Math.min(100,Number(s.crop.y)||0)),rotation:[0,90,180,270].includes(s.crop.rotation)?s.crop.rotation:0};}if(["relief","sphere","cube","plane"].includes(s.primitive))$("primitive").value=s.primitive;await setPrimitive(false);if(s.view)viewer.restoreState(s.view);if(["result","original","compare","tile"].includes(s.viewMode))selectView(s.viewMode);if(["unlit","lit","clay","wire"].includes(s.shading))viewer.setMode(s.shading);if(s.displayMode==="3d")viewer.setView("3d");}else {demo();await setPrimitive(false);}sync();drawThumb();ready=true;lastHistory=snapshot();historyUI();clearTimeout(autoTimer);if($("auto").checked&&source)run(previewSize()).catch(e=>{if(e.name!=="AbortError")msg(e.message);});}catch(e){ready=true;if(e.name!=="AbortError")msg(e.message);}finally{buttons();}})();
 installTooltips({generate:"Рассчитать текстуру в полном выбранном разрешении.",saveAsset:"Сохранить выбранную карту; Height сохраняется в 16-битном PNG.",saveGlobal:"Сохранить PNG в глобальной библиотеке.",export:"Height — 16-bit grayscale PNG; остальные карты — 8-bit PNG.",cancel:"Остановить CPU-обработку.",savePreset:"Сохранить параметры обработки в Global Library."});

@@ -25,7 +25,7 @@ function updateUV(){if(!image||!uvOverlay)return;uvOverlay.hidden=!showUV||viewM
 function focus(){if(viewMode==="2d"){imageZoom=1;imageX=imageY=0;fitImage();}else{target=[0,0,0];zoom=3.5;draw();share();}}
 function reset(publish=true){yaw=.55;pitch=.3;zoom=3.5;target=[0,0,0];imageZoom=1;imageX=imageY=0;draw();fitImage();if(publish)share();}
 function setView(p){if(p==="3d"&&!program){status("WebGL недоступен");p="2d";}viewMode=p;visible=p==="3d";canvas.hidden=!visible;canvas.style.display=visible?"block":"none";if(image){image.hidden=visible;image.style.display=visible?"none":"block";}updateUV();fitImage();draw();if(options.onMode)options.onMode(p);if(bar){b2.classList.toggle("active",!visible);b3.classList.toggle("active",visible);}}
-function setMode(v){mode=["unlit","lit","clay","wire"].includes(v)?v:"unlit";if(shading)shading.value=mode;draw();}
+function setMode(v){mode=["unlit","lit","clay","wire"].includes(v)?v:"unlit";if(shading)shading.value=mode;draw();options.onShading?.(mode);}
 function viewAxis(y,p){yaw=y;pitch=p;projection="ortho";if(proj)proj.value=projection;draw();share();}
 function maximize(){panel.classList.toggle("at-view-max");if(panel.classList.contains("at-view-max"))document.body.classList.add("at-max-active");else document.body.classList.remove("at-max-active");fitImage();draw();}
 let bar,b2,b3,shading,proj;

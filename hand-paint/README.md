@@ -1,4 +1,4 @@
-# Hand Paint for iPad 0.5.1 alpha
+# Hand Paint for iPad 0.5.2 alpha
 
 Standalone application: https://deimosphobos606.github.io/Art-Toolbox/hand-paint/
 
@@ -25,3 +25,5 @@ Technical prototype for 512/1024 Base Color painting. Open index.html in Safari 
 - v0.5: local .hpaint files, configurable save reminders, initial nested layers/blends and CPU brush presets. See ROADMAP for limitations; no browser project storage.
 
 - v0.5.1: Brush Studio with live sample and drawing pad, real CPU stamp dynamics, deterministic replay, pressure, tip preview and categorized controls. Distance-accumulated spacing shared between preview and CPU painting. Preview is 2D; model UV distortion and visibility are not represented. GPU remains experimental. Physical iPad QA pending.
+
+- v0.5.2: left tools, right context controls; eyedropper reads composite Base Color, fill full layer / face / UV island, undo, alpha lock. OBJ source polygons retained where geometry/UV keys match; FBX/GLB polygon fill uses triangles. UV overlap shares texels; 2D overlap uses first matching face. Global custom brush library in separate IndexedDB, per-brush alpha, generated stroke thumbnails, export/import .hbrush and .hbrushset. New project files omit brush library/alpha; legacy optional migration. Selection/masks, clone, dodge/burn excluded. Blur/smudge deferred. Physical QA pending.

@@ -52,3 +52,9 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Live preview response on all controls, Apple Pencil draw pad pressure, replay previously drawn strokes, dark/light background, imported alpha and presets.
 - [ ] Compare spacing/flow/pressure/stabilization in drawing pad and 2D texture at equivalent scale; compare 3D separately (UV distortion).
 - [ ] Regression CPU speed, no extra dabs at high spacing, long fast stroke continuity, tiny brush, 0% opacity, preview does not alter project layer or undo.
+
+## v0.5.2 tools and independent brush library
+- [ ] Left tool rail, right size/opacity and context fill buttons; portrait/landscape fit.
+- [ ] Eyedropper composite color independent of Lit, 2D/3D and shifted UV; fill whole layer, source OBJ polygon, UV island, undo, alpha lock, hidden/locked groups. FBX/GLB face fill is triangulated; 2D overlapping face picks first match. Shared texels cannot be painted independently.
+- [ ] Brush thumbnails, global library persists across restart/new/open project, custom alpha retained separately per brush, export/import single/set, legacy migration, unavailable storage, duplicate names, invalid files and quota. No project data in browser database; only brush library.
+- Selection, masking, isolate, transform and symmetry deferred for discussion; clone stamp and Dodge/Burn excluded. Blur/smudge deferred.

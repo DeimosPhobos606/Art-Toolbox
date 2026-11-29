@@ -1,4 +1,4 @@
-# Hand Paint for iPad 0.4 alpha
+# Hand Paint for iPad 0.4.1 alpha
 
 Standalone application: https://deimosphobos606.github.io/Art-Toolbox/hand-paint/
 
@@ -15,3 +15,5 @@ Technical prototype for 512/1024 Base Color painting. Open index.html in Safari 
 - v0.2: unrestricted native file picker (file extension validated on load); centroid-based two-finger pan/pinch; global selection suppression; wrapping tablet controls; Low/Medium/High viewport quality (no AA / AA / AA + up to 2x pixel ratio). Medium is default, and quality is stored locally. FBX parser compatibility and performance still need physical iPad testing.
 
 - v0.3 experimental GPU brush: screen-space swept segments rasterized into UVs with a depth visibility pass; CPU readback/composition/history still present. Shared/overlapping UVs remain shared. Legacy CPU diagnostic fallback in Settings. HSV picker, side controls, floating layers, Lit/Unlit and wire toggles. OBJ retains source face edges; other formats suppress coplanar triangle diagonals heuristically, not exact topology recovery. PWA explicit scope and start URL. Physical iPad and GPU shader execution not yet verified.
+
+- v0.4.1: CPU default, experimental GPU opt-in; opacity applied once to a separate stroke coverage mask, then composited over the pre-stroke layer. Soft coverage can still accumulate within the mask, but final stroke opacity cannot exceed the selected value. HSV sliders; compact viewport buttons. PWA identity and URL unchanged.

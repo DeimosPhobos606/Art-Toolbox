@@ -1,4 +1,4 @@
-# Hand Paint for iPad 0.4.2 alpha
+# Hand Paint for iPad 0.5 alpha
 
 Standalone application: https://deimosphobos606.github.io/Art-Toolbox/hand-paint/
 
@@ -21,3 +21,5 @@ Technical prototype for 512/1024 Base Color painting. Open index.html in Safari 
 - v0.4.1: CPU default, experimental GPU opt-in; opacity applied once to a separate stroke coverage mask, then composited over the pre-stroke layer. Soft coverage can still accumulate within the mask, but final stroke opacity cannot exceed the selected value. HSV sliders; compact viewport buttons. PWA identity and URL unchanged.
 
 - v0.4.2: CPU brush batches pointer samples per animation frame, caches stamps, defers history readback to stroke end, updates only dirty layer regions, and clips 3D dabs to connected UV island coverage. Integer-offset UVs repeat the same texture (not UDIM), including negative coordinates. GPU projection supports periodic UV triangles. UV overlaps sharing texels necessarily share paint. CPU visibility is based on raycast center, not exact per-pixel screen visibility; complex seams/occlusion and physical iPad performance need verification.
+
+- v0.5: local .hpaint files, configurable save reminders, initial nested layers/blends and CPU brush presets. See ROADMAP for limitations; no browser project storage.

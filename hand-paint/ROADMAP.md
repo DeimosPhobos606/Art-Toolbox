@@ -1,6 +1,6 @@
 # Hand Paint — development roadmap
 
-Status: planned, not implemented. Current application: v0.4.2.
+Current application: v0.5 alpha. Pending v0.4.2 QA remains open. Initial layers, brush and local project implementation landed; full physical-device QA pending.
 Canonical app: https://deimosphobos606.github.io/Art-Toolbox/hand-paint/
 Independent from Art Toolbox. Preserve current PWA identity/scope and Three.js pin. Do not reinstall PWA or clear website data as a routine update procedure.
 
@@ -44,3 +44,6 @@ Implement before substantial feature expansion; exact release numbering to be co
 - Visibility lifecycle: https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event
 - PNG Blob: https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob
 - ZIP candidate: https://github.com/101arrowz/fflate
+
+## v0.5 implementation / revised persistence requirement
+User requires project files in iPad Files, not browser storage. No IndexedDB project storage. Configurable save reminders (off, 30s, 1/2/5/10 min), manual confirmation, native file picker where supported or share/download on iPad. PWA cannot silently write arbitrary iPad folders. .hpaint v1 is a bounded custom binary container with JSON manifest and PNG/model blobs (not ZIP); no persistent undo. Initial nested groups, blend modes, reorder/reparent via controls, thumbnails, structural undo, duplicate/rename/lock/alpha lock, limited Normal merge; pass-through at 100% only, non-100% switches to isolated Normal. CPU brush presets, flow/spacing/rotation/jitter/scatter/pressure/stabilization/PNG alpha and project-local custom presets. Still pending: drag-drop, group caching, clipping/layer masks, full GPU parity, gallery, native filesystem write access, physical iPad tests. Structural history retains canvas references; memory needs testing.

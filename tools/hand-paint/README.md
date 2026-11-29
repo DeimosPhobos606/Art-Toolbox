@@ -1,0 +1,7 @@
+# Hand Paint for iPad 0.1 alpha
+Technical prototype for 512/1024 Base Color painting. Open index.html in Safari or use Toolbox. Internet required for initial Three.js CDN imports. Service worker only scopes this standalone tool; cached offline availability is not guaranteed.
+- Apple Pencil draws; finger rotates 3D or pans UV; two fingers pan/pinch; two/three finger tap undo/redo. Mouse left draws, right/Alt drags to navigate.
+- 3D/2D/split views share one texture and UV set. Import static OBJ, GLB, FBX with UVs; no Draco, skinning, UDIM or external texture dependencies supported. Imported materials intentionally replaced. Demo sphere included.
+- 50 layers max, 30+ at 1K prompts memory warning. Full-frame stroke snapshots: 12 actions maximum and 48 MiB history budget (about 6 strokes at 1K). Layer edits are not in history.
+- Canvas2D stamps, CPU compositing and CanvasTexture upload; not a GPU brush engine. Raycast UV painting, no seamless surface projection, overlapping UVs share pixels, high-poly models may be slow. Unlit only. PNG export; no project persistence or shared Art Toolbox asset library integration yet. Reload loses work. Resolution change clears layers after confirmation.
+- Test on iPad: import each format, draw with pressure, erase, switch view, test touch gestures and palm contact, test 1/10/20/50 layers at both resolutions, rapid strokes and UV seams, export PNG and check transparency. Actual Safari/iPad performance not yet measured.

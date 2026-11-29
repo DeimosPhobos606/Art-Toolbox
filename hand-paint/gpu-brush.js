@@ -50,7 +50,7 @@ export class GPUBrush{
  constructor(renderer){
   if(!renderer.capabilities.isWebGL2)throw Error('WebGL2 required for GPU projection');
   this.r=renderer;this.n=0;this.mask=null;this.depth=null;this.depthKey='';this.depthCamera=new THREE.Camera();
-  this.projection=new THREE.Scene();this.quadScene=new THREE.Scene();this.quadCamera=new THREE.Camera();
+  this.projection=new THREE.Scene();this.depthScene=new THREE.Scene();this.owned=[];this.quadScene=new THREE.Scene();this.quadCamera=new THREE.Camera();
   this.uniforms={depthMap:{value:null},viewSize:{value:new THREE.Vector2()},segs:{value:Array.from({length:MAX},()=>new THREE.Vector4())},radii:{value:Array.from({length:MAX},()=>new THREE.Vector2())},count:{value:0},softness:{value:.1},opacity:{value:1},projected:{value:true}};
   const options={uniforms:this.uniforms,fragmentShader:fragment,depthTest:false,depthWrite:false,side:THREE.DoubleSide,transparent:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.MaxEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor};
   this.projectMat=new THREE.ShaderMaterial({...options,vertexShader:vertexUV});
@@ -66,9 +66,18 @@ export class GPUBrush{
   this.canvas.width=this.canvas.height=n;this.bytes=new Uint8Array(n*n*4);this.image=this.ctx.createImageData(n,n);
  }
  sync(meshes){
-  this.projection.clear();
-  for(const m of meshes){let proxy=new THREE.Mesh(m.geometry,this.projectMat);proxy.matrixAutoUpdate=false;proxy.matrix.copy(m.matrixWorld);proxy.frustumCulled=false;this.projection.add(proxy);}
-  this.projection.updateMatrixWorld(true);this.invalidate();
+  this.projection.clear();this.depthScene.clear();for(const g of this.owned)g.dispose();this.owned=[];
+  function proxy(geometry,material,m,scene){let p=new THREE.Mesh(geometry,material);p.matrixAutoUpdate=false;p.matrix.copy(m.matrixWorld);p.frustumCulled=false;scene.add(p);}
+  for(const m of meshes){proxy(m.geometry,this.depthMat,m,this.depthScene);
+   const g=m.geometry,uv=g.attributes.uv,pos=g.attributes.position,idx=g.index;let outside=false;for(let i=0;i<uv.count;i++)if(uv.getX(i)<0||uv.getX(i)>1||uv.getY(i)<0||uv.getY(i)>1){outside=true;break;}
+   if(!outside){proxy(g,this.projectMat,m,this.projection);continue;}
+   const pp=[],uu=[],count=idx?idx.count:uv.count;
+   for(let i=0;i+2<count;i+=3){let vs=[0,1,2].map(j=>idx?idx.getX(i+j):i+j),us=vs.map(j=>uv.getX(j)),ys=vs.map(j=>uv.getY(j));
+    let x0=Math.floor(Math.min(...us)),x1=Math.ceil(Math.max(...us))-1,y0=Math.floor(Math.min(...ys)),y1=Math.ceil(Math.max(...ys))-1;if(x1-x0>32||y1-y0>32)continue;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(let j=0;j<3;j++){let v=vs[j];pp.push(pos.getX(v),pos.getY(v),pos.getZ(v));uu.push(us[j]-x,ys[j]-y);}}
+   let wrapped=new THREE.BufferGeometry();wrapped.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));wrapped.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));this.owned.push(wrapped);proxy(wrapped,this.projectMat,m,this.projection);
+  }
+  this.projection.updateMatrixWorld(true);this.depthScene.updateMatrixWorld(true);this.invalidate();
  }
  renderDepth(camera,w,h){
   const key=[w,h,...camera.matrixWorld.elements,...camera.projectionMatrix.elements].join(',');
@@ -78,7 +87,7 @@ export class GPUBrush{
    this.depth.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);this.depth.depthTexture.minFilter=this.depth.depthTexture.magFilter=THREE.NearestFilter;
   }
   this.projection.overrideMaterial=this.depthMat;
-  try{this.r.setRenderTarget(this.depth);this.r.clear(true,true,false);this.r.render(this.projection,camera);}finally{this.projection.overrideMaterial=null;}
+  try{this.r.setRenderTarget(this.depth);this.r.clear(true,true,false);this.r.render(this.depthScene,camera);}finally{this.projection.overrideMaterial=null;}
   this.depthKey=key;this.uniforms.depthMap.value=this.depth.depthTexture;
  }
  paint(segments,kind,camera,n,w,h,settings,ctx){
@@ -103,5 +112,5 @@ export class GPUBrush{
    ctx.save();ctx.globalCompositeOperation=settings.erase?'destination-out':'source-over';ctx.drawImage(this.canvas,0,0);ctx.restore();
   }finally{r.setRenderTarget(old);r.setClearColor(oldColor,oldAlpha);r.autoClear=auto;}
  }
- dispose(){this.mask?.dispose();this.depth?.dispose();this.projectMat.dispose();this.quadMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();this.projection.clear();this.canvas.width=this.canvas.height=1;}
+ dispose(){this.mask?.dispose();this.depth?.dispose();this.projectMat.dispose();this.quadMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();this.projection.clear();this.depthScene.clear();for(const g of this.owned)g.dispose();this.owned=[];this.canvas.width=this.canvas.height=1;}
 }

@@ -8,7 +8,7 @@ import {YandexDisk,tokenFromInput,snapshotName,encodeSnapshot,decodeSnapshot,val
 const $=id=>document.getElementById(id), status=t=>$("status").textContent=t;
 import {getTooltipPreference,setTooltipPreference,installTooltips} from "./tooltips.js?v=022";
 let ws,scratch=null,free=false,projectId=null,tab="toolbox",frames=new Map(),busy=false,saveState=null,leaving=false,savingExplicit=false,openedTools=new Set(),cameras=new Map(),libraryScope="asset",libraryUrls=[],libraryRenderId=0;
-const tools={handpaint:"tools/hand-paint/index.html?v=02",palette:"tools/Palette_Workspace_0.3_05.html?v=0503",baker:"tools/Baker_Workspace_2.0.1_05.html?v=0503",material:"tools/Material_Workspace_0.2_05.html?v=0503",albedo:"tools/Albedo_Workspace_0.1.html?v=062"};
+const tools={handpaint:"tools/hand-paint/index.html?v=030",palette:"tools/Palette_Workspace_0.3_05.html?v=0503",baker:"tools/Baker_Workspace_2.0.1_05.html?v=0503",material:"tools/Material_Workspace_0.2_05.html?v=0503",albedo:"tools/Albedo_Workspace_0.1.html?v=062"};
 // Retain historical sessions in backups even when a tool is no longer exposed.
 const savedTools=[...Object.keys(tools),"surface","meshforge","modeler"];
 const guard=fn=>async(...args)=>{try{await fn(...args)}catch(e){status("Ошибка: "+e.message)}};

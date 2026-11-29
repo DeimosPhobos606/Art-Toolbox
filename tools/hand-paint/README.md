@@ -1,4 +1,4 @@
-# Hand Paint for iPad 0.2 alpha
+# Hand Paint for iPad 0.3 alpha
 Technical prototype for 512/1024 Base Color painting. Open index.html in Safari or use Toolbox. Internet required for initial Three.js CDN imports. Service worker only scopes this standalone tool; cached offline availability is not guaranteed.
 - Apple Pencil draws; finger rotates 3D or pans UV; two fingers pan/pinch; two/three finger tap undo/redo. Mouse left draws, right/Alt drags to navigate.
 - 3D/2D/split views share one texture and UV set. Import static OBJ, GLB, FBX with UVs; no Draco, skinning, UDIM or external texture dependencies supported. Imported materials intentionally replaced. Demo sphere included.
@@ -7,3 +7,5 @@ Technical prototype for 512/1024 Base Color painting. Open index.html in Safari 
 - Test on iPad: import each format, draw with pressure, erase, switch view, test touch gestures and palm contact, test 1/10/20/50 layers at both resolutions, rapid strokes and UV seams, export PNG and check transparency. Actual Safari/iPad performance not yet measured.
 
 - v0.2: unrestricted native file picker (file extension validated on load); centroid-based two-finger pan/pinch; global selection suppression; wrapping tablet controls; Low/Medium/High viewport quality (no AA / AA / AA + up to 2x pixel ratio). Medium is default, and quality is stored locally. FBX parser compatibility and performance still need physical iPad testing.
+
+- v0.3 experimental GPU brush: screen-space swept segments rasterized into UVs with a depth visibility pass; CPU readback/composition/history still present. Shared/overlapping UVs remain shared. Legacy CPU diagnostic fallback in Settings. HSV picker, side controls, floating layers, Lit/Unlit and wire toggles. OBJ retains source face edges; other formats suppress coplanar triangle diagonals heuristically, not exact topology recovery. PWA explicit scope and start URL. Physical iPad and GPU shader execution not yet verified.

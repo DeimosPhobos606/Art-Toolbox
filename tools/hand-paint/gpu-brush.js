@@ -1,0 +1,107 @@
+import * as THREE from 'three';
+// GPU rasterizes a swept screen-space brush into UV space, with a depth pass for visibility.
+// CPU transfer is retained for the existing Canvas2D layer/history backend.
+const MAX=16;
+const vertexUV=`
+varying vec4 vScreen;
+void main(){vScreen=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position=vec4(uv*2.0-1.0,0.0,1.0);}
+`;
+const vertex2D=`
+varying vec4 vScreen;
+void main(){vScreen=vec4(position.xy,0.0,1.0);gl_Position=vScreen;}
+`;
+const fragment=`
+precision highp float;
+varying vec4 vScreen;
+uniform sampler2D depthMap;
+uniform vec2 viewSize;
+uniform vec4 segs[${MAX}];
+uniform vec2 radii[${MAX}];
+uniform int count;
+uniform float softness;
+uniform float opacity;
+uniform bool projected;
+void main(){
+ if(vScreen.w<=0.0)discard;
+ vec3 ndc=vScreen.xyz/vScreen.w;
+ vec2 st=ndc.xy*.5+.5;
+ if(st.x<0.0||st.x>1.0||st.y<0.0||st.y>1.0||ndc.z< -1.0||ndc.z>1.0)discard;
+ if(projected){
+  float z=ndc.z*.5+.5;
+  float front=texture2D(depthMap,st).r;
+  if(z>front+0.00012)discard;
+ }
+ vec2 p=vec2(st.x,1.0-st.y)*viewSize;
+ float a=0.0;
+ for(int i=0;i<${MAX};i++){
+  if(i>=count)break;
+  vec2 A=segs[i].xy,B=segs[i].zw,d=B-A;
+  float t=clamp(dot(p-A,d)/max(dot(d,d),0.00001),0.0,1.0);
+  float radius=max(.5,mix(radii[i].x,radii[i].y,t));
+  float dist=length(p-(A+t*d));
+  float edge=max(.6,radius*softness);
+  a=max(a,1.0-smoothstep(max(0.0,radius-edge),radius,dist));
+ }
+ if(a<=0.0)discard;
+ gl_FragColor=vec4(a*opacity,0.0,0.0,1.0);
+}
+`;
+export class GPUBrush{
+ constructor(renderer){
+  if(!renderer.capabilities.isWebGL2)throw Error('WebGL2 required for GPU projection');
+  this.r=renderer;this.n=0;this.mask=null;this.depth=null;this.depthKey='';this.depthCamera=new THREE.Camera();
+  this.projection=new THREE.Scene();this.quadScene=new THREE.Scene();this.quadCamera=new THREE.Camera();
+  this.uniforms={depthMap:{value:null},viewSize:{value:new THREE.Vector2()},segs:{value:Array.from({length:MAX},()=>new THREE.Vector4())},radii:{value:Array.from({length:MAX},()=>new THREE.Vector2())},count:{value:0},softness:{value:.1},opacity:{value:1},projected:{value:true}};
+  const options={uniforms:this.uniforms,fragmentShader:fragment,depthTest:false,depthWrite:false,side:THREE.DoubleSide,transparent:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.MaxEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor};
+  this.projectMat=new THREE.ShaderMaterial({...options,vertexShader:vertexUV});
+  this.quadMat=new THREE.ShaderMaterial({...options,vertexShader:vertex2D});
+  this.depthMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+  this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.quadMat);this.quad.frustumCulled=false;this.quadScene.add(this.quad);
+  this.canvas=document.createElement('canvas');this.ctx=this.canvas.getContext('2d');this.bytes=null;
+ }
+ invalidate(){this.depthKey='';}
+ resize(n){
+  if(this.n===n)return;
+  this.mask?.dispose();this.n=n;this.mask=new THREE.WebGLRenderTarget(n,n,{depthBuffer:false,stencilBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+  this.canvas.width=this.canvas.height=n;this.bytes=new Uint8Array(n*n*4);this.image=this.ctx.createImageData(n,n);
+ }
+ sync(meshes){
+  this.projection.clear();
+  for(const m of meshes){let proxy=new THREE.Mesh(m.geometry,this.projectMat);proxy.matrixAutoUpdate=false;proxy.matrix.copy(m.matrixWorld);proxy.frustumCulled=false;this.projection.add(proxy);}
+  this.projection.updateMatrixWorld(true);this.invalidate();
+ }
+ renderDepth(camera,w,h){
+  const key=[w,h,...camera.matrixWorld.elements,...camera.projectionMatrix.elements].join(',');
+  if(key===this.depthKey)return;
+  if(!this.depth||this.depth.width!==w||this.depth.height!==h){
+   this.depth?.dispose();this.depth=new THREE.WebGLRenderTarget(w,h,{depthBuffer:true,stencilBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+   this.depth.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);this.depth.depthTexture.minFilter=this.depth.depthTexture.magFilter=THREE.NearestFilter;
+  }
+  this.projection.overrideMaterial=this.depthMat;
+  try{this.r.setRenderTarget(this.depth);this.r.clear(true,true,false);this.r.render(this.projection,camera);}finally{this.projection.overrideMaterial=null;}
+  this.depthKey=key;this.uniforms.depthMap.value=this.depth.depthTexture;
+ }
+ paint(segments,kind,camera,n,w,h,settings,ctx){
+  if(!segments.length)return;
+  this.resize(n);
+  const r=this.r,old=r.getRenderTarget(),oldColor=r.getClearColor(new THREE.Color()),oldAlpha=r.getClearAlpha(),auto=r.autoClear;
+  try{
+   r.autoClear=false;r.setClearColor(0,0);
+   if(kind==='3')this.renderDepth(camera,Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));
+   this.uniforms.projected.value=kind==='3';this.uniforms.viewSize.value.set(w,h);
+   this.uniforms.softness.value=settings.soft;this.uniforms.opacity.value=settings.opacity;
+   r.setRenderTarget(this.mask);r.clear(true,false,false);
+   for(let start=0;start<segments.length;start+=MAX){
+    let batch=segments.slice(start,start+MAX);this.uniforms.count.value=batch.length;
+    for(let i=0;i<batch.length;i++){let s=batch[i];this.uniforms.segs.value[i].set(s.ax,s.ay,s.bx,s.by);this.uniforms.radii.value[i].set(s.ar,s.br);}
+    r.render(kind==='3'?this.projection:this.quadScene,kind==='3'?camera:this.quadCamera);
+   }
+   r.readRenderTargetPixels(this.mask,0,0,n,n,this.bytes);
+   let data=this.image.data,hex=settings.color,red=parseInt(hex.slice(1,3),16),green=parseInt(hex.slice(3,5),16),blue=parseInt(hex.slice(5,7),16);
+   for(let y=0;y<n;y++){let src=(n-1-y)*n*4,dst=y*n*4;for(let x=0;x<n;x++,src+=4,dst+=4){data[dst]=red;data[dst+1]=green;data[dst+2]=blue;data[dst+3]=this.bytes[src];}}
+   this.ctx.putImageData(this.image,0,0);
+   ctx.save();ctx.globalCompositeOperation=settings.erase?'destination-out':'source-over';ctx.drawImage(this.canvas,0,0);ctx.restore();
+  }finally{r.setRenderTarget(old);r.setClearColor(oldColor,oldAlpha);r.autoClear=auto;}
+ }
+ dispose(){this.mask?.dispose();this.depth?.dispose();this.projectMat.dispose();this.quadMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();this.projection.clear();this.canvas.width=this.canvas.height=1;}
+}

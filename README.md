@@ -2,6 +2,10 @@
 
 ## [Открыть Art Toolbox — актуальная версия](https://deimosphobos606.github.io/Art-Toolbox/workspace.html)
 
+## [Открыть Hand Paint for iPad — отдельное приложение](https://deimosphobos606.github.io/Art-Toolbox/hand-paint/)
+
+Hand Paint развивается независимо от Art Toolbox. [Исходный код](hand-paint/).
+
 **Art Toolbox 0.8.1 Beta** — единая рабочая среда для игровых ассетов: Asset Library, Palette Lab, Texture Baker, Material Lab (Albedo Forge доступен как Legacy).
 
 Прямой адрес: https://deimosphobos606.github.io/Art-Toolbox/workspace.html

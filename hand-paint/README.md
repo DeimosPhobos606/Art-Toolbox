@@ -1,4 +1,4 @@
-# Hand Paint for iPad 0.5 alpha
+# Hand Paint for iPad 0.5.1 alpha
 
 Standalone application: https://deimosphobos606.github.io/Art-Toolbox/hand-paint/
 
@@ -23,3 +23,5 @@ Technical prototype for 512/1024 Base Color painting. Open index.html in Safari 
 - v0.4.2: CPU brush batches pointer samples per animation frame, caches stamps, defers history readback to stroke end, updates only dirty layer regions, and clips 3D dabs to connected UV island coverage. Integer-offset UVs repeat the same texture (not UDIM), including negative coordinates. GPU projection supports periodic UV triangles. UV overlaps sharing texels necessarily share paint. CPU visibility is based on raycast center, not exact per-pixel screen visibility; complex seams/occlusion and physical iPad performance need verification.
 
 - v0.5: local .hpaint files, configurable save reminders, initial nested layers/blends and CPU brush presets. See ROADMAP for limitations; no browser project storage.
+
+- v0.5.1: Brush Studio with live sample and drawing pad, real CPU stamp dynamics, deterministic replay, pressure, tip preview and categorized controls. Distance-accumulated spacing shared between preview and CPU painting. Preview is 2D; model UV distortion and visibility are not represented. GPU remains experimental. Physical iPad QA pending.

@@ -47,3 +47,8 @@ Implement before substantial feature expansion; exact release numbering to be co
 
 ## v0.5 implementation / revised persistence requirement
 User requires project files in iPad Files, not browser storage. No IndexedDB project storage. Configurable save reminders (off, 30s, 1/2/5/10 min), manual confirmation, native file picker where supported or share/download on iPad. PWA cannot silently write arbitrary iPad folders. .hpaint v1 is a bounded custom binary container with JSON manifest and PNG/model blobs (not ZIP); no persistent undo. Initial nested groups, blend modes, reorder/reparent via controls, thumbnails, structural undo, duplicate/rename/lock/alpha lock, limited Normal merge; pass-through at 100% only, non-100% switches to isolated Normal. CPU brush presets, flow/spacing/rotation/jitter/scatter/pressure/stabilization/PNG alpha and project-local custom presets. Still pending: drag-drop, group caching, clipping/layer masks, full GPU parity, gallery, native filesystem write access, physical iPad tests. Structural history retains canvas references; memory needs testing.
+
+## v0.5.1 Brush Studio
+- [ ] Live preview response on all controls, Apple Pencil draw pad pressure, replay previously drawn strokes, dark/light background, imported alpha and presets.
+- [ ] Compare spacing/flow/pressure/stabilization in drawing pad and 2D texture at equivalent scale; compare 3D separately (UV distortion).
+- [ ] Regression CPU speed, no extra dabs at high spacing, long fast stroke continuity, tiny brush, 0% opacity, preview does not alter project layer or undo.

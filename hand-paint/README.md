@@ -1,6 +1,8 @@
-# Hand Paint for iPad 0.4.1 alpha
+# Hand Paint for iPad 0.4.2 alpha
 
 Standalone application: https://deimosphobos606.github.io/Art-Toolbox/hand-paint/
+
+[Development roadmap and pending QA](ROADMAP.md).
 
 Independent of Art Toolbox; own manifest and service worker. Install from the direct URL, not the old tools path. Settings shows browser/standalone mode.
 

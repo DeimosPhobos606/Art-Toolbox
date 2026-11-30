@@ -72,3 +72,8 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Drag to root top/bottom, group center (closed/open), nested group, cancellation and cycle protection, scroll, one Undo/Redo, 70/150% UI scale. Folder opens on drop, not hover.
 - [ ] Browser double tap/pinch on canvas, toolbars and sliders, no page zoom/scroll; internal orbit/pinch and two/three finger Undo/Redo preserved. Safari may override viewport for accessibility.
 - [ ] Brush Studio sliders and final preview, Grain, hidden panel thumbnail refresh, nested group blend/opacity/pass-through and live painting. Verify PWA and file compatibility.
+
+## 0.7 unified backend QA
+- [ ] Same project with paint, nested folders, alpha locks and blend modes on CPU/GPU; switch both ways, cancel confirmation, compare PNG, no layer loss, old .hpaint save/open. Switch clears history. GPU UI stays in main view.
+- [ ] 512/1024, UV/Camera, 3D/2D/Split, custom alpha/Grain, fill, eraser, pressure, fast strokes, hidden surfaces, tiled UV. Check readback count unchanged on ordinary strokes/undo. Smudge/Blur CPU fallback, eyedropper, manual thumbs, export/save readbacks expected.
+- [ ] GPU max 12 paint layers; 48 MiB history cap; group nesting, duplicate/merge/delete/undo, GPU-to-CPU switching, context loss, resize/quality/new/open. CPU regressions and device speed. Filters/generators remain lab prototype, not part of 0.7 project format.

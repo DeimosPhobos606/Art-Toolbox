@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+const V=`varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+const P=`precision highp float;varying vec2 q;`;
+export const MODES=['normal','multiply','screen','overlay','soft-light','hard-light','color-dodge','color-burn','darken','lighten','difference','exclusion','hue','saturation','color','luminosity','add'];
+const shaders={
+ copy:P+`uniform sampler2D src;void main(){gl_FragColor=texture2D(src,q);}`,
+ mask:P+`uniform sampler2D src;void main(){gl_FragColor=vec4(texture2D(src,q).a,0.,0.,1.);}`,
+ paint:P+`uniform sampler2D src,mask;uniform vec3 color;uniform float opacity;uniform bool erase,lockAlpha;
+ void main(){vec4 b=texture2D(src,q);float a=texture2D(mask,q).r*opacity;if(erase){gl_FragColor=lockAlpha?b:vec4(b.rgb,b.a*(1.-a));return;}if(lockAlpha){gl_FragColor=vec4(mix(b.rgb,color,a),b.a);return;}float o=a+b.a*(1.-a);gl_FragColor=vec4(o>0.?(color*a+b.rgb*b.a*(1.-a))/o:vec3(0.),o);}`,
+ blend:P+`uniform sampler2D bottom,top;uniform float opacity;uniform int mode;
+ float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}float sat(vec3 c){return max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);}
+ vec3 clipColor(vec3 c){float l=lum(c),n=min(min(c.r,c.g),c.b),x=max(max(c.r,c.g),c.b);if(n<0.)c=l+(c-l)*l/max(.00001,l-n);if(x>1.)c=l+(c-l)*(1.-l)/max(.00001,x-l);return c;}
+ vec3 setLum(vec3 c,float l){return clipColor(c+(l-lum(c)));}
+ vec3 setSat(vec3 c,float s){float n=min(min(c.r,c.g),c.b),x=max(max(c.r,c.g),c.b);return x>n?(c-n)*s/(x-n):vec3(0.);}
+ vec3 overlay(vec3 b,vec3 t){return mix(2.*b*t,1.-2.*(1.-b)*(1.-t),step(vec3(.5),b));}
+ float dodge(float b,float t){return b<=0.?0.:t>=1.?1.:min(1.,b/(1.-t));}
+ float burn(float b,float t){return b>=1.?1.:t<=0.?0.:1.-min(1.,(1.-b)/t);}
+ void main(){vec4 b=texture2D(bottom,q),t=texture2D(top,q);float a=t.a*opacity,o=a+b.a*(1.-a);vec3 f=t.rgb;
+ if(mode==1)f=b.rgb*t.rgb;else if(mode==2)f=1.-(1.-b.rgb)*(1.-t.rgb);else if(mode==3)f=overlay(b.rgb,t.rgb);
+ else if(mode==4){vec3 d=mix(((16.*b.rgb-12.)*b.rgb+4.)*b.rgb,sqrt(max(b.rgb,vec3(0.))),step(vec3(.25),b.rgb));f=mix(b.rgb-(1.-2.*t.rgb)*b.rgb*(1.-b.rgb),b.rgb+(2.*t.rgb-1.)*(d-b.rgb),step(vec3(.5),t.rgb));}
+ else if(mode==5)f=overlay(t.rgb,b.rgb);else if(mode==6)f=vec3(dodge(b.r,t.r),dodge(b.g,t.g),dodge(b.b,t.b));else if(mode==7)f=vec3(burn(b.r,t.r),burn(b.g,t.g),burn(b.b,t.b));
+ else if(mode==8)f=min(b.rgb,t.rgb);else if(mode==9)f=max(b.rgb,t.rgb);else if(mode==10)f=abs(b.rgb-t.rgb);else if(mode==11)f=b.rgb+t.rgb-2.*b.rgb*t.rgb;
+ else if(mode==12)f=setLum(setSat(t.rgb,sat(b.rgb)),lum(b.rgb));else if(mode==13)f=setLum(setSat(b.rgb,sat(t.rgb)),lum(b.rgb));else if(mode==14)f=setLum(t.rgb,lum(b.rgb));else if(mode==15)f=setLum(b.rgb,lum(t.rgb));
+ if(mode==16){float aa=min(1.,a+b.a);gl_FragColor=vec4(aa>0.?min(vec3(1.),a*t.rgb+b.a*b.rgb)/aa:vec3(0.),aa);return;}
+ vec3 c=(1.-a)*b.a*b.rgb+a*((1.-b.a)*t.rgb+b.a*f);gl_FragColor=vec4(o>0.?clamp(c/o,0.,1.):vec3(0.),o);}`
+};
+const projectV=`varying vec4 vClip;void main(){vClip=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=vec4(uv*2.-1.,0.,1.);}`;
+const projectF=`precision highp float;varying vec4 vClip;uniform sampler2D depthMap,screenMask;void main(){if(vClip.w<=0.)discard;vec3 p=vClip.xyz/vClip.w;vec2 u=p.xy*.5+.5;if(any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))||abs(p.z)>1.)discard;if(p.z*.5+.5>texture2D(depthMap,u).r+.00018)discard;float a=texture2D(screenMask,u).a;if(a<=0.)discard;gl_FragColor=vec4(a,0.,0.,1.);}`;
+const U=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,{value:v}]));
+const M=(f,u,v=V,opts={})=>new THREE.ShaderMaterial({vertexShader:v,fragmentShader:f,uniforms:U(u),depthTest:false,depthWrite:false,blending:THREE.NoBlending,...opts});
+export function rgbaTopDown(bytes,n){let out=new Uint8ClampedArray(bytes.length);for(let y=0;y<n;y++)out.set(bytes.subarray((n-1-y)*n*4,(n-y)*n*4),y*n*4);return out;}
+export class ResidentGPU{
+ constructor(r,n){if(!r.capabilities.isWebGL2)throw Error('WebGL2 unavailable');this.r=r;this.n=n;this.records=new Map();this.groupPairs=[];this.readbacks=0;this.readBytes=0;this.passes=0;this.meshes=[];this.owned=[];this.scene=new THREE.Scene();this.cam=new THREE.Camera();this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2));this.quad.frustumCulled=false;this.scene.add(this.quad);
+ this.materials={copy:M(shaders.copy,{src:null}),mask:M(shaders.mask,{src:null}),paint:M(shaders.paint,{src:null,mask:null,color:new THREE.Vector3(),opacity:1,erase:false,lockAlpha:false}),blend:M(shaders.blend,{bottom:null,top:null,opacity:1,mode:0})};
+ this.projectScene=new THREE.Scene();this.depthScene=new THREE.Scene();this.projectMat=M(projectF,{depthMap:null,screenMask:null},projectV,{transparent:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.MaxEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor});this.depthMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+ this.root=[this.target(),this.target()];for(let t of this.root)t.texture.wrapS=t.texture.wrapT=THREE.RepeatWrapping;this.mask=this.target();this.preview=this.target();this.output=this.root[0];this.clear(this.output);this.depthKey='';this.uploads=new Map();
+ }
+ target(w=this.n,h=w,depth=false){let t=new THREE.WebGLRenderTarget(w,h,{depthBuffer:depth,stencilBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});t.texture.colorSpace=THREE.NoColorSpace;if(depth){t.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);t.depthTexture.minFilter=t.depthTexture.magFilter=THREE.NearestFilter;}return t;}
+ pass(fn){if(this.invalid||this.r.getContext().isContextLost())throw Error('GPU context lost: resident textures unavailable');let r=this.r,old=r.getRenderTarget(),auto=r.autoClear,color=r.getClearColor(new THREE.Color()),alpha=r.getClearAlpha(),vp=r.getViewport(new THREE.Vector4()),sc=r.getScissor(new THREE.Vector4()),test=r.getScissorTest();try{r.autoClear=false;return fn();}finally{r.setRenderTarget(old);r.setViewport(vp);r.setScissor(sc);r.setScissorTest(test);r.setClearColor(color,alpha);r.autoClear=auto;}}
+ clear(t,depth=false){this.pass(()=>{this.r.setRenderTarget(t);this.r.setScissorTest(false);this.r.setClearColor(0,0);this.r.clear(true,depth,false);});}
+ run(k,t,v){let m=this.materials[k];for(let [key,val] of Object.entries(v))m.uniforms[key].value=val;this.quad.material=m;this.pass(()=>{this.r.setRenderTarget(t);this.r.setScissorTest(false);this.r.render(this.scene,this.cam);});this.passes++;}
+ upload(c,t,kind='copy',key='layer'){let tex=this.uploads.get(key);if(!tex||tex.image!==c){tex?.dispose();tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.NoColorSpace;tex.generateMipmaps=false;tex.minFilter=tex.magFilter=THREE.LinearFilter;this.uploads.set(key,tex);}tex.needsUpdate=true;this.run(kind,t,{src:tex});}
+ get(c){let rec=this.records.get(c);if(!rec){let rt=this.target();this.upload(c,rt);rec={rt,stale:false};this.records.set(c,rec);}return rec;}
+ update(c){let rec=this.get(c);this.upload(c,rec.rt);rec.stale=false;}
+ read(rt,x=0,y=0,w=this.n,h=this.n){if(this.invalid||this.r.getContext().isContextLost())throw Error('GPU context lost: cannot read layer');let b=new Uint8Array(w*h*4);this.r.readRenderTargetPixels(rt,x,y,w,h,b);if(this.r.getContext().isContextLost())throw Error('GPU context lost during readback');this.readbacks++;this.readBytes+=b.length;return b;}
+ syncCanvas(c){let rec=this.records.get(c);if(!rec?.stale)return;let ctx=c.getContext('2d'),im=ctx.createImageData(this.n,this.n);im.data.set(rgbaTopDown(this.read(rec.rt),this.n));ctx.putImageData(im,0,0);rec.stale=false;}
+ syncAll(cs){for(let c of cs)this.syncCanvas(c);}
+ trimRecords(keep){for(let [c,rec] of this.records)if(!keep.has(c)){rec.rt.dispose();this.records.delete(c);}}
+ thumbnail(c,thumb){let rec=this.get(c);if(!rec.stale){thumb.getContext('2d').drawImage(c,0,0,32,32);return;}if(!this.small)this.small=this.target(32);this.run('copy',this.small,{src:rec.rt.texture});let ctx=thumb.getContext('2d'),im=ctx.createImageData(32,32);im.data.set(rgbaTopDown(this.read(this.small,0,0,32,32),32));ctx.putImageData(im,0,0);}
+ paint(c,maskCanvas,opts,project=null){let rec=this.get(c);if(project)this.project(maskCanvas,project.camera,project.w,project.h);else this.upload(maskCanvas,this.mask,'mask','brush');let hex=opts.color;let color=new THREE.Vector3(...[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255));this.run('paint',this.preview,{src:rec.rt.texture,mask:this.mask.texture,color,opacity:opts.opacity,erase:opts.erase,lockAlpha:opts.alpha});this.previewCanvas=c;return this.preview.texture;}
+ finish(c){let rec=this.get(c),old=rec.rt;rec.rt=this.preview;rec.stale=true;this.preview=this.spare||this.target();this.spare=null;this.previewCanvas=null;return old;}
+ recycle(rt){if(!this.spare)this.spare=rt;else rt.dispose();}
+ swap(c,rt){let rec=this.get(c),old=rec.rt;rec.rt=rt;rec.stale=true;return old;}
+ cancel(){this.previewCanvas=null;}
+ compose(children){let depth=0;const recurse=(parent,pair)=>{let [a,b]=pair;this.clear(a);const walk=id=>{for(let n of children(id)){if(!n.visible||n.opacity<=0)continue;if(n.kind==='group'&&n.blend==='pass'&&n.opacity===1){walk(n.id);continue;}let top;if(n.kind==='group'){let i=depth++;if(i>=6)throw Error('GPU alpha: максимум 6 вложенных изолированных папок');let p=this.groupPairs[i]||(this.groupPairs[i]=[this.target(),this.target()]);top=recurse(n.id,p).texture;depth--;}else top=this.previewCanvas===n.c?this.preview.texture:this.get(n.c).rt.texture;this.run('blend',b,{bottom:a.texture,top,opacity:n.opacity,mode:Math.max(0,MODES.indexOf(n.blend))});[a,b]=[b,a];}};walk(parent);return a;};this.output=recurse(null,this.root);return this.output.texture;}
+ sync(meshes){this.projectScene.clear();this.depthScene.clear();for(let g of this.owned)g.dispose();this.owned=[];this.meshes=meshes;this.depthKey='';
+ const proxy=(g,m,src,scene)=>{let p=new THREE.Mesh(g,m);p.matrixAutoUpdate=false;p.matrix.copy(src.matrixWorld);p.frustumCulled=false;scene.add(p);};
+ for(let m of meshes){let g=m.geometry,u=g.attributes.uv,p=g.attributes.position,idx=g.index,count=idx?idx.count:u.count;proxy(g,this.depthMat,m,this.depthScene);let outside=false;for(let i=0;i<count;i++){let j=idx?idx.getX(i):i;if(u.getX(j)<0||u.getX(j)>1||u.getY(j)<0||u.getY(j)>1){outside=true;break;}}if(!outside){proxy(g,this.projectMat,m,this.projectScene);continue;}let pp=[],uu=[];for(let i=0;i+2<count;i+=3){let vs=[0,1,2].map(j=>idx?idx.getX(i+j):i+j),xs=vs.map(j=>u.getX(j)),ys=vs.map(j=>u.getY(j));let x0=Math.floor(Math.min(...xs)),x1=Math.ceil(Math.max(...xs))-1,y0=Math.floor(Math.min(...ys)),y1=Math.ceil(Math.max(...ys))-1;if(x1-x0>32||y1-y0>32)continue;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(let j=0;j<3;j++){let k=vs[j];pp.push(p.getX(k),p.getY(k),p.getZ(k));uu.push(xs[j]-x,ys[j]-y);}}let w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));w.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));this.owned.push(w);proxy(w,this.projectMat,m,this.projectScene);}
+ this.projectScene.updateMatrixWorld(true);this.depthScene.updateMatrixWorld(true);}
+ project(screen,camera,w,h){let key=[w,h,...camera.matrixWorld.elements,...camera.projectionMatrix.elements].join(',');if(!this.depth||this.depth.width!==w||this.depth.height!==h){this.depth?.dispose();this.depth=this.target(w,h,true);this.depthKey='';}if(key!==this.depthKey){this.pass(()=>{this.r.setRenderTarget(this.depth);this.r.setScissorTest(false);this.r.setClearColor(0,0);this.r.clear(true,true,false);this.r.render(this.depthScene,camera);});this.depthKey=key;}
+ let tex=this.uploads.get('screen');if(!tex||tex.image!==screen){tex?.dispose();tex=new THREE.CanvasTexture(screen);tex.generateMipmaps=false;tex.minFilter=tex.magFilter=THREE.LinearFilter;this.uploads.set('screen',tex);}tex.needsUpdate=true;this.projectMat.uniforms.depthMap.value=this.depth.depthTexture;this.projectMat.uniforms.screenMask.value=tex;this.clear(this.mask);this.pass(()=>{this.r.setRenderTarget(this.mask);this.r.setScissorTest(false);this.r.render(this.projectScene,camera);});this.passes++;}
+ exportCanvas(c){let ctx=c.getContext('2d'),im=ctx.createImageData(this.n,this.n);im.data.set(rgbaTopDown(this.read(this.output),this.n));ctx.putImageData(im,0,0);}
+ dispose(){for(let rec of this.records.values())rec.rt.dispose();this.records.clear();for(let t of [...this.root,...this.groupPairs.flat(),this.mask,this.preview,this.spare,this.depth,this.small])t?.dispose();for(let t of this.uploads.values())t.dispose();for(let m of Object.values(this.materials))m.dispose();this.projectMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();for(let g of this.owned)g.dispose();this.projectScene.clear();this.depthScene.clear();}
+}

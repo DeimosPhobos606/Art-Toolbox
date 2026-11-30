@@ -1,4 +1,4 @@
-# Hand Paint for iPad 0.5.2 alpha
+# Hand Paint for iPad 0.6 alpha
 
 Standalone application: https://deimosphobos606.github.io/Art-Toolbox/hand-paint/
 
@@ -27,3 +27,5 @@ Technical prototype for 512/1024 Base Color painting. Open index.html in Safari 
 - v0.5.1: Brush Studio with live sample and drawing pad, real CPU stamp dynamics, deterministic replay, pressure, tip preview and categorized controls. Distance-accumulated spacing shared between preview and CPU painting. Preview is 2D; model UV distortion and visibility are not represented. GPU remains experimental. Physical iPad QA pending.
 
 - v0.5.2: left tools, right context controls; eyedropper reads composite Base Color, fill full layer / face / UV island, undo, alpha lock. OBJ source polygons retained where geometry/UV keys match; FBX/GLB polygon fill uses triangles. UV overlap shares texels; 2D overlap uses first matching face. Global custom brush library in separate IndexedDB, per-brush alpha, generated stroke thumbnails, export/import .hbrush and .hbrushset. New project files omit brush library/alpha; legacy optional migration. Selection/masks, clone, dodge/burn excluded. Blur/smudge deferred. Physical QA pending.
+
+- v0.6: binary texel-center fill mask, logical demo sphere polygons, existing OBJ source face mapping. FBX/GLB fallback triangles. Pointer drag handles with root/folder drop, UI scale 70–150%. UV and Camera projection (WebGL2 projected screen stamp canvas with depth test, full CPU readback), optional half-resolution Camera preview finalized at full resolution, UV-only Smudge/Blur (active layer, experimental local patch, max radius 128 px), repeating per-tip Grain PNG/scale/rotation/invert/strength, global palettes and quick menu. Grain stored per brush; .hbrushset reader accepts old files. No project library storage. Device QA pending; no guarantee of speed, cross-seam effects, or full FBX/GLB polygon reconstruction. Effect source and destination use the same UV-island clip in 3D.

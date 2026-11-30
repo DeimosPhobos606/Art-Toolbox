@@ -58,3 +58,10 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Eyedropper composite color independent of Lit, 2D/3D and shifted UV; fill whole layer, source OBJ polygon, UV island, undo, alpha lock, hidden/locked groups. FBX/GLB face fill is triangulated; 2D overlapping face picks first match. Shared texels cannot be painted independently.
 - [ ] Brush thumbnails, global library persists across restart/new/open project, custom alpha retained separately per brush, export/import single/set, legacy migration, unavailable storage, duplicate names, invalid files and quota. No project data in browser database; only brush library.
 - Selection, masking, isolate, transform and symmetry deferred for discussion; clone stamp and Dodge/Burn excluded. Blur/smudge deferred.
+
+## v0.6 consolidated update — QA pending
+- [ ] Demo quads / pole triangles; OBJ N-gon; FBX/GLB triangulated fallback; adjacent filled faces no interior AA crack; UV overlap/wrap; undo and alpha lock.
+- [ ] UI scale 70/100/150, dialogs, rails, input coordinates; drag handles mouse/touch, nested folders, root, scroll, cancel/cycle guard, one undo.
+- [ ] UV vs Camera projection, same custom alpha/Grain/dynamics, split/2D, screen size vs UV size, visibility and UV seams, rapid strokes and device performance. Camera needs WebGL2; Instant Preview only Camera, half resolution during stroke, full final readback. No guarantee of faster total stroke.
+- [ ] Smudge and Blur on active layer, UV only (including when Camera selected), strength, pressure, lock/alpha lock, undo, island edges and transparency. Local patch approximation; source and destination clipped to the current UV island; overlapping texels still shared; no advanced paint mixing. Grain is tip-local repeat, not surface-anchored grain. Import/save/export grain with brushes, old .hbrush import, no project asset leakage.
+- [ ] Palette creation, rename/delete, swatches, persistent global storage, export/import .hpalette, quick brush choices. Local settings/library independent of .hpaint.

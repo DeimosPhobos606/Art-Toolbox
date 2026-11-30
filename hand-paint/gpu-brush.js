@@ -14,6 +14,8 @@ const fragment=`
 precision highp float;
 varying vec4 vScreen;
 uniform sampler2D depthMap;
+uniform sampler2D brushMap;
+uniform bool useStampMap;
 uniform vec2 viewSize;
 uniform vec4 segs[${MAX}];
 uniform vec2 radii[${MAX}];
@@ -31,6 +33,7 @@ void main(){
   float front=texture2D(depthMap,st).r;
   if(z>front+0.00012)discard;
  }
+ if(useStampMap){float a=texture2D(brushMap,st).a;if(a<=0.0)discard;gl_FragColor=vec4(a,0.0,0.0,1.0);return;}
  vec2 p=vec2(st.x,1.0-st.y)*viewSize;
  float a=0.0;
  for(int i=0;i<${MAX};i++){
@@ -51,7 +54,7 @@ export class GPUBrush{
   if(!renderer.capabilities.isWebGL2)throw Error('WebGL2 required for GPU projection');
   this.r=renderer;this.n=0;this.mask=null;this.depth=null;this.depthKey='';this.depthCamera=new THREE.Camera();
   this.projection=new THREE.Scene();this.depthScene=new THREE.Scene();this.owned=[];this.quadScene=new THREE.Scene();this.quadCamera=new THREE.Camera();
-  this.uniforms={depthMap:{value:null},viewSize:{value:new THREE.Vector2()},segs:{value:Array.from({length:MAX},()=>new THREE.Vector4())},radii:{value:Array.from({length:MAX},()=>new THREE.Vector2())},count:{value:0},softness:{value:.1},opacity:{value:1},projected:{value:true}};
+  this.uniforms={brushMap:{value:null},useStampMap:{value:false},depthMap:{value:null},viewSize:{value:new THREE.Vector2()},segs:{value:Array.from({length:MAX},()=>new THREE.Vector4())},radii:{value:Array.from({length:MAX},()=>new THREE.Vector2())},count:{value:0},softness:{value:.1},opacity:{value:1},projected:{value:true}};
   const options={uniforms:this.uniforms,fragmentShader:fragment,depthTest:false,depthWrite:false,side:THREE.DoubleSide,transparent:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.MaxEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor};
   this.projectMat=new THREE.ShaderMaterial({...options,vertexShader:vertexUV});
   this.quadMat=new THREE.ShaderMaterial({...options,vertexShader:vertex2D});
@@ -112,5 +115,15 @@ export class GPUBrush{
    ctx.save();ctx.globalCompositeOperation=settings.erase?'destination-out':'source-over';ctx.drawImage(this.canvas,0,0);ctx.restore();
   }finally{r.setRenderTarget(old);r.setClearColor(oldColor,oldAlpha);r.autoClear=auto;}
  }
- dispose(){this.mask?.dispose();this.depth?.dispose();this.projectMat.dispose();this.quadMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();this.projection.clear();this.depthScene.clear();for(const g of this.owned)g.dispose();this.owned=[];this.canvas.width=this.canvas.height=1;}
+ projectCanvas(screen,camera,n,w,h,color,ctx){
+ this.resize(n);const r=this.r,old=r.getRenderTarget(),oldColor=r.getClearColor(new THREE.Color()),oldAlpha=r.getClearAlpha(),auto=r.autoClear;
+ if(!this.screenTex||this.screenTex.image!==screen){this.screenTex?.dispose();this.screenTex=new THREE.CanvasTexture(screen);this.screenTex.generateMipmaps=false;this.screenTex.minFilter=this.screenTex.magFilter=THREE.LinearFilter;}
+ this.screenTex.needsUpdate=true;
+ try{r.autoClear=false;r.setClearColor(0,0);this.renderDepth(camera,w,h);this.uniforms.projected.value=true;this.uniforms.useStampMap.value=true;this.uniforms.brushMap.value=this.screenTex;r.setRenderTarget(this.mask);r.clear(true,false,false);r.render(this.projection,camera);r.readRenderTargetPixels(this.mask,0,0,n,n,this.bytes);
+ let d=this.image.data,red=parseInt(color.slice(1,3),16),green=parseInt(color.slice(3,5),16),blue=parseInt(color.slice(5,7),16);
+ for(let y=0;y<n;y++){let src=(n-1-y)*n*4,dst=y*n*4;for(let x=0;x<n;x++,src+=4,dst+=4){d[dst]=red;d[dst+1]=green;d[dst+2]=blue;d[dst+3]=this.bytes[src];}}
+ this.ctx.putImageData(this.image,0,0);ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.drawImage(this.canvas,0,0,ctx.canvas.width,ctx.canvas.height);ctx.restore();
+ }finally{this.uniforms.useStampMap.value=false;r.setRenderTarget(old);r.setClearColor(oldColor,oldAlpha);r.autoClear=auto;}
+ }
+ dispose(){this.screenTex?.dispose();this.mask?.dispose();this.depth?.dispose();this.projectMat.dispose();this.quadMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();this.projection.clear();this.depthScene.clear();for(const g of this.owned)g.dispose();this.owned=[];this.canvas.width=this.canvas.height=1;}
 }

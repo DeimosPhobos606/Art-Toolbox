@@ -5,7 +5,7 @@ const s=read('paint.js'),b=read('bake-workspace.js'),g=read('gpu-engine8.js'),h=
 assert.ok(!s.includes("createElement('iframe')")&&!b.includes('createBakeViewport')&&!b.includes('window.parent'));
 const ids=[...h.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size);
 for(let m of b.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes('bk_'+m[1]),m[1]);
-const {cleanEffects}=new Function('THREE','ResidentGPU',strip(g)+'\nreturn {cleanEffects};')({},class{});
+const {cleanEffects}=new Function('THREE','ResidentGPU','MASK_BLENDS',strip(g)+'\nreturn {cleanEffects};')({},class{},['normal','multiply','screen','add','subtract','darken','lighten','overlay']);
 let old=cleanEffects([{type:'ao',params:[1,0,0]},{type:'curvature',params:[1,0,0,1]},{type:'levels',params:[0,1,1,0,1]}]);assert.equal(old[0].params[2],0);assert.equal(old[1].params[3],1);assert.equal(old[2].params[5],0);assert.equal(cleanEffects([{type:'ao'}])[0].params[2],1);
 const l=new Function(strip(read('levels-editor.js'))+'\nreturn {histogramRGBA,levelValue,levelGamma};')();let bins=l.histogramRGBA(new Uint8Array([0,128,255,255,255,255,255,0,64,64,64,128]),1);assert.equal(bins[0],1);assert.equal(bins[255],0);assert.ok(Math.abs(bins[64]-128/255)<1e-6);assert.equal(l.levelValue([0,.5,1,0,1],1,0)[0],.499);assert.equal(l.levelGamma(.25,0,1),2);
 let worker=new Function(b.slice(b.indexOf('function workerMain('),b.indexOf('const maps='))+'\nreturn workerMain;')(),mesh=[],uv=[[.1,.1],[.9,.1],[.1,.9]];for(let i=0;i<3;i++)mesh.push(...[[-1,-1,0],[1,-1,0],[-1,1,0]][i],0,0,1,...uv[i]);for(let i=0;i<3;i++)mesh.push(...[[-1,-1,.2],[1,-1,.2],[-1,1,.2]][i],0,0,-1,uv[i][0]+1,uv[i][1]);

@@ -111,3 +111,8 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Switch Paint/Bake 10 times with project loaded; maps, camera and paint history remain. Open Bake on cold start and after long session. Safe CPU and Reload room, cancel then retry. 512² bake, 1024² separately. Verify 2D/3D/Split; no painting in Bake.
 - [ ] AO occluded/exposed, Curvature neutral/edges/cavities/both, generators inside black and white masks, absent/stale input, 0 intensity, blur coverage, replace map.
 - [ ] Levels after another effect; real histogram changes, markers no jump, RGB channels and Alpha, Undo, save/reopen old and new projects.
+
+## v0.10.4 mask QA
+- [ ] Fill red layer above blue base, Add Black Mask (only blue), Fill white (red), value 128 (half). Repeat GPU/CPU, paint layer and folder, inverted mask, 0 intensity, disabled mask.
+- [ ] Paint white then black, eraser, gray, color brush cache, Fill whole/polygon/island; Undo/Redo. Confirm child generator creates gray in black mask, modes Multiply/Normal/Add/Subtract, missing maps, Levels grayscale and histogram. Preview final mask; export actual albedo.
+- [ ] Save/reload old and new v4 project; compare 512/1024, performance during mask strokes and filters.

@@ -59,3 +59,6 @@ See [ENGINE-10-1.md](ENGINE-10-1.md) for UI and hard-edge changes.
 
 ## v0.10.2 — Stability & Generators
 See [ENGINE-10-2.md](ENGINE-10-2.md).
+
+## v0.10.4 — Scalar masks
+See [ENGINE-10-4.md](ENGINE-10-4.md).

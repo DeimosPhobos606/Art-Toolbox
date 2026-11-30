@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'),strip=x=>x.replace(/^(import |export \{).*;\s*$/gm,'').replace(/^export /gm,'');
+const lib=new Function(strip(read('mask-core.js'))+'\nreturn {MASK_BLENDS,coverage,grayHex,blendMask,effectiveMask,maskLevel,generatorValue,maskArray,evaluateMask,maskPixels};')();
+let near=(a,b)=>Math.abs(a-b)<.00001;
+let v=lib.maskArray(new Uint8Array([0,0,0,255,128,128,128,255,255,255,255,255,255,255,255,0,255,255,255,128]));assert.ok(v[0]===0&&near(v[1],128/255)&&v[2]===1&&v[3]===0&&near(v[4],128/255));
+assert.deepEqual([...lib.maskPixels(v,true).filter((x,i)=>i%4===3)],[0,128,255,0,128]);assert.ok(lib.maskPixels(v).every((x,i)=>i%4!==3||x===255));
+let root={params:[1,0,0],amount:1};for(let k of [0,.5,1])assert.equal(lib.effectiveMask(k,root),k);assert.equal(lib.effectiveMask(0,{params:[1,0,1]}),1);assert.equal(lib.effectiveMask(0,{...root,enabled:false}),1);assert.equal(lib.effectiveMask(0,{params:[0,0,0]}),1);assert.equal(lib.grayHex('#ff0000'),'#363636');
+let expected=[.7,.21,.79,1,0,.3,.7,.42];for(let [i,m] of lib.MASK_BLENDS.entries())assert.ok(near(lib.blendMask(.3,.7,m,1),expected[i]));
+let defs=new Function('THREE','ResidentGPU','MASK_BLENDS',strip(read('gpu-engine8.js'))+'\nreturn {cleanEffects,EFFECTS,GPU8};')({},class{},lib.MASK_BLENDS);
+let getFx=(type,params={},more={})=>({...defs.cleanEffects([{type,target:'mask'}])[0],...more,params:defs.EFFECTS[type].fields.map((f,i)=>params[i]??f[3])});
+let vals=new Float32Array(4),map={width:2,height:2,data:new Uint8Array([0,0,0,255,128,128,128,255,255,255,255,255,0,0,0,0])},ao=getFx('ao'),m=lib.evaluateMask(vals,2,[ao],()=>map);
+assert.ok(m[0]===1&&near(m[1],127/255)&&m[2]===0&&m[3]===0);
+assert.deepEqual([...lib.evaluateMask(vals,2,[getFx('curvature')],()=>map)],[0,0,1,0]);assert.deepEqual([...lib.evaluateMask(vals,2,[getFx('curvature',{3:1})],()=>map)],[1,0,0,0]);
+assert.equal(lib.evaluateMask(vals,2,[ao],()=>null),vals);assert.ok(lib.evaluateMask(vals,2,[{...ao,blend:'multiply'}],()=>map).every(x=>x===0));
+let levels=getFx('levels',{0:.25,1:.75,5:4},{id:'levels'});assert.deepEqual([...lib.evaluateMask(new Float32Array([0,.25,.5,1]),2,[levels],()=>null)],[0,0,.5,1]);assert.deepEqual(lib.evaluateMask(vals,2,[ao,levels],t=>t==='ao'?map:null,'levels'),m);
+for(let type of ['worldLight','bentLight','positionGradient','directLight','thickness','idMask']){let out=lib.evaluateMask(vals,2,[getFx(type)],()=>map);assert.ok(out.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&out[3]===0);}
+assert.ok(lib.evaluateMask(new Float32Array(16).fill(.5),4,[getFx('blur',{0:3})],()=>null).every(x=>near(x,.5)));
+assert.equal(defs.cleanEffects([{type:'ao',target:'mask',blend:'subtract'}])[0].blend,'subtract');
+let GPU9=new Function('THREE','GPU8','tileRects',strip(read('gpu-engine9.js'))+'\nreturn GPU9;')({},defs.GPU8,()=>[]),obj=Object.create(GPU9.prototype),trace=[],calls=0,vec=()=>({set(){}}),names=['src','map','mode','generatorMask','amount','maskBlend','levelsChannel','outBlack','outWhite'];obj.effectMat={uniforms:Object.fromEntries([...names,...['params','generator','mapTexel','colorLow','colorMid','colorHigh']].map(k=>[k,{value:names.includes(k)?null:vec()}]))};obj.cache=new Map();obj.mapVersion=1;obj.n=2;obj.maps={ao:{width:2,height:2}};obj.blank={uuid:'blank'};obj.acquire=()=>({texture:{uuid:'rt'+(++calls)}});obj.release=()=>{};obj.tex=(m,k)=>({uuid:k});obj.drawMat=mat=>trace.push({mode:mat.uniforms.mode.value,scalar:mat.uniforms.generatorMask.value});obj.putCache=(k,v)=>obj.cache.set(k,v);
+let n={id:'n1',maskCanvas:{width:2,height:2},effects:[{...root,id:'root',type:'mask',enabled:true,target:'layer'},getFx('contrast',{}, {id:'color',target:'layer'}),ao,levels]};obj.filtered(n,{uuid:'layer'},'layer');assert.deepEqual(trace.map(x=>x.mode),[15,5,2,16,1,7]);assert.ok(trace[1].scalar&&trace[2].scalar&&!trace.at(-1).scalar);trace=[];obj.filtered(n,{uuid:'layer'},'layer');assert.equal(trace.length,0);n.effects[0].enabled=false;obj.filtered(n,{uuid:'layer'},'layer');assert.ok(trace.every(x=>x.mode!==7));
+for(let f of ['paint.js','gpu-engine8.js','gpu-engine9.js','mask-core.js','levels-editor.js','sw.js'])new Function(strip(read(f)));
+console.log('Scalar mask regression checks passed (CPU math and mocked GPU pass order; no actual WebGL).');

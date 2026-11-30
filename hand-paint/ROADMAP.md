@@ -93,3 +93,11 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Filter sliders live on model, one undo each; nested effects on fill masks; disabled/reordered effects; missing maps; fill transforms and clipping; remove library resource after saving project.
 - [ ] Line/gradient/selection/stencil in 2D and 3D, inversion/clear, fill selection, UV wrap and cancellation. Confirm CPU limitations are clearly communicated.
 - [ ] Performance 512/1024, many layers/filters and 12+ sequential dabs, memory and frame timings.
+
+## v0.10 device QA
+- [ ] GPU and CPU startup; UV and Camera brush on mirrored U/V shifted overlap; check entire 0–1 texture and 3D UV sampling, seams and fill, filters, masks, export.
+- [ ] Open Bake Mode from toolbar or slot, verify same mesh (OBJ/GLB/FBX), bake normal/AO/curvature/light at 512, then Position/ID; confirm copy stays outside bake, ray tracing includes it.
+- [ ] Bake Thickness/Bent separately, inspect quality and performance; cancel in-progress bake. Return to Paint, retain paint Undo/Redo, automatic slot transfer and generator updates.
+- [ ] Set Paint 512, Bake 1024; resize Paint without degrading maps; import external, replace/remove/stale, open project v3/v4. Check ID nearest and normal axes.
+- [ ] Reenter Bake, adjust and apply map, check original raw cache for current session; restart project, inspect saved previews; check memory and fallback behavior.
+- [ ] Layers/Mesh Maps tabs, row blend and opacity, narrow dock, all rollouts, rotate iPad, texture resolution header.

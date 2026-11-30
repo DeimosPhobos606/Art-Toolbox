@@ -50,3 +50,6 @@ See [ENGINE-08.md](ENGINE-08.md) for scope, limitations and QA. Classic CPU rema
 
 ## v0.9 — Artistic Update
 See [ENGINE-09.md](ENGINE-09.md) for scope, limitations and testing. Same app and URL.
+
+## v0.10 — Bake & Paint Integration
+See [ENGINE-10.md](ENGINE-10.md) for mode switching, centralized slots, map formats and QA.

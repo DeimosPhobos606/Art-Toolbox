@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import {GPU8,tileRects} from './gpu-engine8.js?v=090';
-export {EFFECTS,cleanEffects} from './gpu-engine8.js?v=090';
+import {GPU8,tileRects} from './gpu-engine8.js?v=0100';
+export {EFFECTS,cleanEffects} from './gpu-engine8.js?v=0100';
 const V=`varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const F=`precision highp float;varying vec2 q;uniform sampler2D src,mask,island,constraintMap,reservoir;uniform vec2 delta,texel;uniform float opacity,sigma,pickup,load,useIsland,bristleColor;uniform int behavior;uniform bool lockAlpha;uniform vec3 color;
 vec4 pm(vec4 c){return vec4(c.rgb*c.a,c.a);}
-float inside(vec2 u){return useIsland<.5?1.:texture2D(island,u).r;}
-vec4 tap(vec2 u){vec2 xy=u/texel-.5,f=fract(xy),p=(floor(xy)+.5)*texel;return mix(mix(pm(texture2D(src,p))*inside(p),pm(texture2D(src,p+vec2(texel.x,0.)))*inside(p+vec2(texel.x,0.)),f.x),mix(pm(texture2D(src,p+vec2(0.,texel.y)))*inside(p+vec2(0.,texel.y)),pm(texture2D(src,p+texel))*inside(p+texel),f.x),f.y);}
+float inside(vec2 u){return useIsland<.5?1.:texture2D(island,fract(u)).r;}
+vec4 tap(vec2 u){vec2 xy=u/texel-.5,f=fract(xy),p=(floor(xy)+.5)*texel;return mix(mix(pm(texture2D(src,fract(p)))*inside(p),pm(texture2D(src,fract(p+vec2(texel.x,0.))))*inside(p+vec2(texel.x,0.)),f.x),mix(pm(texture2D(src,fract(p+vec2(0.,texel.y))))*inside(p+vec2(0.,texel.y)),pm(texture2D(src,fract(p+texel)))*inside(p+texel),f.x),f.y);}
 void main(){vec4 b=texture2D(src,q),old=pm(b),r=old;float a=texture2D(mask,q).r*opacity*texture2D(constraintMap,q).a;if(a<=0.){gl_FragColor=b;return;}
-if(behavior==1){vec4 sum=vec4(0.);float ws=0.,st=max(1.,floor(sigma+.5));for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 d=vec2(float(x),float(y)),u=q+d*texel*st;float w=exp(-dot(d,d)*.5)*inside(u);sum+=pm(texture2D(src,u))*w;ws+=w;}if(ws>0.)r=mix(old,sum/ws,a);}
+if(behavior==1){vec4 sum=vec4(0.);float ws=0.,st=max(1.,floor(sigma+.5));for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 d=vec2(float(x),float(y)),u=q+d*texel*st;float w=exp(-dot(d,d)*.5)*inside(u);sum+=pm(texture2D(src,fract(u)))*w;ws+=w;}if(ws>0.)r=mix(old,sum/ws,a);}
 else if(behavior==2){vec2 u=q-delta;r=mix(old,tap(u),a*inside(u));}
 else{vec4 c=tap(q-delta);vec3 base=clamp(color+(texture2D(mask,q).g/max(texture2D(mask,q).r,.00001)-.5)*bristleColor,0.,1.);vec3 rgb=mix(base,c.a>0.?c.rgb/c.a:base,(behavior==3||behavior==4)?pickup*c.a*inside(q-delta):0.);if(behavior==4){vec4 wet=texture2D(reservoir,vec2(.5));rgb=mix(rgb,wet.rgb,.8);a*=wet.a;}r=vec4(rgb*a+old.rgb*(1.-a),a+old.a*(1.-a));}
 vec3 rgb=r.a>0.?r.rgb/r.a:vec3(0.);gl_FragColor=vec4(rgb,lockAlpha?b.a:r.a);}`;
@@ -31,5 +31,6 @@ export class GPU9 extends GPU8{
  filtered(node,src,key){if(node.fill){let f=this.fillResult(node.id,node.fill,node.fillSource);src=f.texture;key=node.id+':'+f.key;}let mask=node.maskCanvas,maskTex=null,maskKey='';if(mask&&node.maskFill){let r=this.fillResult(node.id+':mask',node.maskFill,node.maskSource);maskTex=r.texture;maskKey=r.key;}else if(mask){maskTex=this.tex(mask,'map:mask:'+node.id);maskKey=maskTex.uuid+':'+(this.mapVersion||0);}let mfx=(node.effects||[]).filter(f=>f.target==='mask'&&f.enabled!==false);if(maskTex&&mfx.length){let r=super.filtered({id:node.id+':mask',effects:mfx},maskTex,maskKey);maskTex=r.texture;maskKey=r.key;}return super.filtered({...node,maskTexture:maskTex,effects:(node.effects||[]).filter(f=>f.target!=='mask')},src,key+'|mask:'+maskKey);}
  clipResult(node,top,base,key,opacity=1){let id='clip:'+node.id,e=this.cache.get(id);if(e?.sig===key)return {texture:e.rt.texture,key};let rt=this.acquire();this.clipMat.uniforms.src.value=top;this.clipMat.uniforms.base.value=base;this.clipMat.uniforms.baseOpacity.value=opacity;this.drawMat(this.clipMat,rt);if(e)this.release(e.rt);this.putCache(id,{sig:key,rt});return {texture:rt.texture,key};}
  drawMat(m,t,z=null){this.quad.material=m;this.pass(()=>{let old=t.scissor.clone(),test=t.scissorTest;try{if(z)t.scissor.set(z.x,z.y,z.w,z.h);t.scissorTest=!!z;this.r.setRenderTarget(t);this.r.render(this.scene,this.cam);}finally{t.scissor.copy(old);t.scissorTest=test;this.r.setRenderTarget(t);}});this.passes++;}
+ suspendPaint(){this.cancel();this.clearCache();for(let t of this.pool){t.dispose();this.allocations.delete(t);}this.pool=[];for(let name of ['screenRT','depth','localRT','small']){let t=this[name];if(t){t.dispose();this.allocations.delete(t);this[name]=null;}}for(let t of this.wetPair||[]){t.dispose();this.allocations.delete(t);}this.wetPair=null;this.depthKey='';for(let t of this.islandCache.values())t.dispose();this.islandCache.clear();for(let [k,t] of this.uploads){if(k==='constraint')continue;t.dispose();this.uploads.delete(k);}this.output=this.root[0];}
  dispose(){this.wetMat.dispose();for(let t of this.wetPair||[]){t.dispose();this.allocations.delete(t);}this.gradMat.dispose();this.fillMat.dispose();this.clipMat.dispose();this.localMat.dispose();if(this.localRT){this.localRT.dispose();this.allocations.delete(this.localRT);}super.dispose();}
 }

@@ -52,7 +52,7 @@ void main(){
 export class GPUBrush{
  constructor(renderer){
   if(!renderer.capabilities.isWebGL2)throw Error('WebGL2 required for GPU projection');
-  this.r=renderer;this.n=0;this.mask=null;this.depth=null;this.depthKey='';this.depthCamera=new THREE.Camera();
+  this.r=renderer;this.n=0;this.mask=null;this.targets=new Map();this.depth=null;this.depthKey='';this.depthCamera=new THREE.Camera();
   this.projection=new THREE.Scene();this.depthScene=new THREE.Scene();this.owned=[];this.quadScene=new THREE.Scene();this.quadCamera=new THREE.Camera();
   this.uniforms={brushMap:{value:null},useStampMap:{value:false},depthMap:{value:null},viewSize:{value:new THREE.Vector2()},segs:{value:Array.from({length:MAX},()=>new THREE.Vector4())},radii:{value:Array.from({length:MAX},()=>new THREE.Vector2())},count:{value:0},softness:{value:.1},opacity:{value:1},projected:{value:true}};
   const options={uniforms:this.uniforms,fragmentShader:fragment,depthTest:false,depthWrite:false,side:THREE.DoubleSide,transparent:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.MaxEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor};
@@ -64,9 +64,10 @@ export class GPUBrush{
  }
  invalidate(){this.depthKey='';}
  resize(n){
-  if(this.n===n)return;
-  this.mask?.dispose();this.n=n;this.mask=new THREE.WebGLRenderTarget(n,n,{depthBuffer:false,stencilBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
-  this.canvas.width=this.canvas.height=n;this.bytes=new Uint8Array(n*n*4);this.image=this.ctx.createImageData(n,n);
+  if(this.n===n)return;this.n=n;let t=this.targets.get(n);
+  if(!t){if(this.targets.size>=2){let key=this.targets.keys().next().value,old=this.targets.get(key);old.mask.dispose();old.canvas.width=old.canvas.height=1;this.targets.delete(key);}
+   let mask=new THREE.WebGLRenderTarget(n,n,{depthBuffer:false,stencilBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),canvas=document.createElement('canvas');canvas.width=canvas.height=n;let ctx=canvas.getContext('2d');t={mask,canvas,ctx,bytes:new Uint8Array(n*n*4),image:ctx.createImageData(n,n)};this.targets.set(n,t);}
+  Object.assign(this,t);
  }
  sync(meshes){
   this.projection.clear();this.depthScene.clear();for(const g of this.owned)g.dispose();this.owned=[];
@@ -115,15 +116,20 @@ export class GPUBrush{
    ctx.save();ctx.globalCompositeOperation=settings.erase?'destination-out':'source-over';ctx.drawImage(this.canvas,0,0);ctx.restore();
   }finally{r.setRenderTarget(old);r.setClearColor(oldColor,oldAlpha);r.autoClear=auto;}
  }
- projectCanvas(screen,camera,n,w,h,color,ctx){
+ projectCanvas(screen,camera,n,w,h,color,ctx,previous=null){
  this.resize(n);const r=this.r,old=r.getRenderTarget(),oldColor=r.getClearColor(new THREE.Color()),oldAlpha=r.getClearAlpha(),auto=r.autoClear;
  if(!this.screenTex||this.screenTex.image!==screen){this.screenTex?.dispose();this.screenTex=new THREE.CanvasTexture(screen);this.screenTex.generateMipmaps=false;this.screenTex.minFilter=this.screenTex.magFilter=THREE.LinearFilter;}
  this.screenTex.needsUpdate=true;
- try{r.autoClear=false;r.setClearColor(0,0);this.renderDepth(camera,w,h);this.uniforms.projected.value=true;this.uniforms.useStampMap.value=true;this.uniforms.brushMap.value=this.screenTex;r.setRenderTarget(this.mask);r.clear(true,false,false);r.render(this.projection,camera);r.readRenderTargetPixels(this.mask,0,0,n,n,this.bytes);
+ try{r.autoClear=false;r.setClearColor(0,0);this.renderDepth(camera,w,h);this.uniforms.projected.value=true;this.uniforms.useStampMap.value=true;this.uniforms.brushMap.value=this.screenTex;r.setRenderTarget(this.mask);r.clear(true,false,false);r.render(this.projection,camera);let readStart=performance.now();r.readRenderTargetPixels(this.mask,0,0,n,n,this.bytes);let read=performance.now()-readStart;
  let d=this.image.data,red=parseInt(color.slice(1,3),16),green=parseInt(color.slice(3,5),16),blue=parseInt(color.slice(5,7),16);
- for(let y=0;y<n;y++){let src=(n-1-y)*n*4,dst=y*n*4;for(let x=0;x<n;x++,src+=4,dst+=4){d[dst]=red;d[dst+1]=green;d[dst+2]=blue;d[dst+3]=this.bytes[src];}}
- this.ctx.putImageData(this.image,0,0);ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.drawImage(this.canvas,0,0,ctx.canvas.width,ctx.canvas.height);ctx.restore();
+ let minX=n,minY=n,maxX=-1,maxY=-1;
+ for(let y=0;y<n;y++){let i=(n-1-y)*n*4;for(let x=0;x<n;x++,i+=4)if(this.bytes[i]){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
+ let bounds=null,scale=ctx.canvas.width/n;
+ if(maxX>=0){let x0=Math.max(0,minX-1),y0=Math.max(0,minY-1),x1=Math.min(n,maxX+2),y1=Math.min(n,maxY+2);for(let y=y0;y<y1;y++){let i=((n-1-y)*n+x0)*4,j=(y*n+x0)*4;for(let x=x0;x<x1;x++,i+=4,j+=4){d[j]=red;d[j+1]=green;d[j+2]=blue;d[j+3]=this.bytes[i];}}this.ctx.putImageData(this.image,0,0,x0,y0,x1-x0,y1-y0);bounds={x:Math.floor(x0*scale),y:Math.floor(y0*scale),w:Math.ceil(x1*scale)-Math.floor(x0*scale),h:Math.ceil(y1*scale)-Math.floor(y0*scale)};
+ ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(previous)ctx.clearRect(previous.x,previous.y,previous.w,previous.h);ctx.clearRect(bounds.x,bounds.y,bounds.w,bounds.h);ctx.drawImage(this.canvas,x0,y0,x1-x0,y1-y0,bounds.x,bounds.y,bounds.w,bounds.h);ctx.restore();}
+ else if(previous)ctx.clearRect(previous.x,previous.y,previous.w,previous.h);
+ let dirty=bounds||previous;if(bounds&&previous){let x=Math.min(bounds.x,previous.x),y=Math.min(bounds.y,previous.y);dirty={x,y,w:Math.max(bounds.x+bounds.w,previous.x+previous.w)-x,h:Math.max(bounds.y+bounds.h,previous.y+previous.h)-y};}return {bounds,dirty,read};
  }finally{this.uniforms.useStampMap.value=false;r.setRenderTarget(old);r.setClearColor(oldColor,oldAlpha);r.autoClear=auto;}
  }
- dispose(){this.screenTex?.dispose();this.mask?.dispose();this.depth?.dispose();this.projectMat.dispose();this.quadMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();this.projection.clear();this.depthScene.clear();for(const g of this.owned)g.dispose();this.owned=[];this.canvas.width=this.canvas.height=1;}
+ dispose(){this.screenTex?.dispose();for(let t of this.targets.values()){t.mask.dispose();t.canvas.width=t.canvas.height=1;}this.targets.clear();this.depth?.dispose();this.projectMat.dispose();this.quadMat.dispose();this.depthMat.dispose();this.quad.geometry.dispose();this.projection.clear();this.depthScene.clear();for(const g of this.owned)g.dispose();this.owned=[];this.canvas.width=this.canvas.height=1;}
 }

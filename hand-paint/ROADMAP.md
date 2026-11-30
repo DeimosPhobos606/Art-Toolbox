@@ -65,3 +65,10 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] UV vs Camera projection, same custom alpha/Grain/dynamics, split/2D, screen size vs UV size, visibility and UV seams, rapid strokes and device performance. Camera needs WebGL2; Instant Preview only Camera, half resolution during stroke, full final readback. No guarantee of faster total stroke.
 - [ ] Smudge and Blur on active layer, UV only (including when Camera selected), strength, pressure, lock/alpha lock, undo, island edges and transparency. Local patch approximation; source and destination clipped to the current UV island; overlapping texels still shared; no advanced paint mixing. Grain is tip-local repeat, not surface-anchored grain. Import/save/export grain with brushes, old .hbrush import, no project asset leakage.
 - [ ] Palette creation, rename/delete, swatches, persistent global storage, export/import .hpalette, quick brush choices. Local settings/library independent of .hpaint.
+
+## v0.6.1 QA
+- [ ] All v0.6 untested cases retained. Compare UV and Camera at 512/1024, Instant off/on, fast sequential Pencil strokes, pressure taper and release, actual debug numbers, no hidden-surface regression. Test context loss and rendering error. Full readback remains. Check 8 ms input queue budget and complete final drain.
+- [ ] Undo 5/12/25/50/100, trim oldest, redo shared limit, memory cap, transparent/alpha-locked strokes, full fill, group merge/delete restoration, resize clears history. Test small/long/wrapped strokes.
+- [ ] Drag to root top/bottom, group center (closed/open), nested group, cancellation and cycle protection, scroll, one Undo/Redo, 70/150% UI scale. Folder opens on drop, not hover.
+- [ ] Browser double tap/pinch on canvas, toolbars and sliders, no page zoom/scroll; internal orbit/pinch and two/three finger Undo/Redo preserved. Safari may override viewport for accessibility.
+- [ ] Brush Studio sliders and final preview, Grain, hidden panel thumbnail refresh, nested group blend/opacity/pass-through and live painting. Verify PWA and file compatibility.

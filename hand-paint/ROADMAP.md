@@ -84,3 +84,12 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Tile undo/redo and history cap, cached nested folders, opacity/ordering, drag release, thumbnails, no unintentional pixel readback.
 - [ ] HSL/contrast/levels/blur/sharpen, AO/curvature maps, black/white mask and folder effects, effect order, v1/v2 save and open, CPU preservation, resize, missing map and invalid file.
 - [ ] Actual GPU/CPU timers and frame latency on iPad; compare quality Fast vs Balanced. Camera/filters still full texture, CPU Smudge/Blur/mask painting; GPU profiling optional.
+
+## v0.9 device verification
+- [ ] Fresh startup GPU preflight; CPU fallback; old project and old brush preset load; save/open v3 with images, mask stacks and clipping; malformed input rejected.
+- [ ] Relative Size/Opacity: touch at top/middle/bottom does not jump. Slow/fast drag, limits; rotate iPad and resize dock; collapse both windows; restore width on restart.
+- [ ] Blur on flat opaque colors (no brown tint); transparent edge; Alpha Lock; UV island seam; Smudge narrow tip and direction, wet pickup and release; quick short strokes; undo/redo.
+- [ ] All Brush Studio modules and preset exports, maximum bristles, missing second alpha, pressure zero, speed, tilt; compare legacy brushes.
+- [ ] Filter sliders live on model, one undo each; nested effects on fill masks; disabled/reordered effects; missing maps; fill transforms and clipping; remove library resource after saving project.
+- [ ] Line/gradient/selection/stencil in 2D and 3D, inversion/clear, fill selection, UV wrap and cancellation. Confirm CPU limitations are clearly communicated.
+- [ ] Performance 512/1024, many layers/filters and 12+ sequential dabs, memory and frame timings.

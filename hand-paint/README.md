@@ -47,3 +47,6 @@ GPU activation runs a small non-destructive shader preflight on a transparent te
 
 ## 0.8 — Engine Overhaul
 See [ENGINE-08.md](ENGINE-08.md) for scope, limitations and QA. Classic CPU remains available, GPU defaults for fresh launch. Projects with effects use format v2; legacy v1 supported.
+
+## v0.9 — Artistic Update
+See [ENGINE-09.md](ENGINE-09.md) for scope, limitations and testing. Same app and URL.

@@ -77,3 +77,10 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Same project with paint, nested folders, alpha locks and blend modes on CPU/GPU; switch both ways, cancel confirmation, compare PNG, no layer loss, old .hpaint save/open. Switch clears history. GPU UI stays in main view.
 - [ ] 512/1024, UV/Camera, 3D/2D/Split, custom alpha/Grain, fill, eraser, pressure, fast strokes, hidden surfaces, tiled UV. Check readback count unchanged on ordinary strokes/undo. Smudge/Blur CPU fallback, eyedropper, manual thumbs, export/save readbacks expected.
 - [ ] GPU max 12 paint layers; 48 MiB history cap; group nesting, duplicate/merge/delete/undo, GPU-to-CPU switching, context loss, resize/quality/new/open. CPU regressions and device speed. Filters/generators remain lab prototype, not part of 0.7 project format.
+
+## 0.8 device QA (pending)
+- [ ] GPU default and fallback; CPU legacy and GPU round-trip, no pixel loss; compare v0.7.
+- [ ] All brush presets/alpha/grain/pressure, UV and Camera, seam protection, rapid strokes, 512/1024, 3D/2D/Split, pixel ratios 1/2.
+- [ ] Tile undo/redo and history cap, cached nested folders, opacity/ordering, drag release, thumbnails, no unintentional pixel readback.
+- [ ] HSL/contrast/levels/blur/sharpen, AO/curvature maps, black/white mask and folder effects, effect order, v1/v2 save and open, CPU preservation, resize, missing map and invalid file.
+- [ ] Actual GPU/CPU timers and frame latency on iPad; compare quality Fast vs Balanced. Camera/filters still full texture, CPU Smudge/Blur/mask painting; GPU profiling optional.

@@ -44,3 +44,6 @@ One interface, one live project, toolbar CPU/GPU toggle and Settings Texture Eng
 GPU alpha also limits isolated group nesting to 6; last CPU checkpoint remains in canvases until explicit synchronization. Context loss blocks GPU read/write and project saving instead of silently replacing textures with empty data. Legacy GPU Lab entry redirects to main UI; prototype source retained in repository as research reference.
 
 GPU activation runs a small non-destructive shader preflight on a transparent test mask; if initialization fails, Classic remains active. GPU backend is opt-in on each launch. Full GPU stamp rasterization and GPU-native Smudge/Blur remain future work; no per-frame pixel readback for normal painting.
+
+## 0.8 — Engine Overhaul
+See [ENGINE-08.md](ENGINE-08.md) for scope, limitations and QA. Classic CPU remains available, GPU defaults for fresh launch. Projects with effects use format v2; legacy v1 supported.

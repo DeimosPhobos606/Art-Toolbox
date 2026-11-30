@@ -53,3 +53,6 @@ See [ENGINE-09.md](ENGINE-09.md) for scope, limitations and testing. Same app an
 
 ## v0.10 — Bake & Paint Integration
 See [ENGINE-10.md](ENGINE-10.md) for mode switching, centralized slots, map formats and QA.
+
+## v0.10.1 — Bake workspace
+See [ENGINE-10-1.md](ENGINE-10-1.md) for UI and hard-edge changes.

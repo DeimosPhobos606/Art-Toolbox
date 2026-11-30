@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import {GPU8,tileRects} from './gpu-engine8.js?v=0100';
-export {EFFECTS,cleanEffects} from './gpu-engine8.js?v=0100';
+import {GPU8,tileRects} from './gpu-engine8.js?v=0102';
+export {EFFECTS,cleanEffects} from './gpu-engine8.js?v=0102';
 const V=`varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const F=`precision highp float;varying vec2 q;uniform sampler2D src,mask,island,constraintMap,reservoir;uniform vec2 delta,texel;uniform float opacity,sigma,pickup,load,useIsland,bristleColor;uniform int behavior;uniform bool lockAlpha;uniform vec3 color;
 vec4 pm(vec4 c){return vec4(c.rgb*c.a,c.a);}

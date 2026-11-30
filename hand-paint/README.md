@@ -56,3 +56,6 @@ See [ENGINE-10.md](ENGINE-10.md) for mode switching, centralized slots, map form
 
 ## v0.10.1 — Bake workspace
 See [ENGINE-10-1.md](ENGINE-10-1.md) for UI and hard-edge changes.
+
+## v0.10.2 — Stability & Generators
+See [ENGINE-10-2.md](ENGINE-10-2.md).

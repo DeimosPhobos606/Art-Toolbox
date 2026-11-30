@@ -106,3 +106,8 @@ User requires project files in iPad Files, not browser storage. No IndexedDB pro
 - [ ] Bake left dock resize width/height, selection vs checkbox, both pane scrolling, shared top view modes, camera state after return, one-finger and two-finger gestures.
 - [ ] Tap all horizontal sliders at extreme positions (no jump), drag slowly/quickly, two-finger undo/three-finger redo, heavy postprocess preview and final export; change bake ray parameters (rebake only on explicit action).
 - [ ] Re-bake user's model with default settings, then no denoise/blur and padding 0/8/16. Compare sharp edges, smooth seam, shifted overlap, CPU/GPU, 512/1024. Inspect raw vs adjusted; if dots remain without processing, investigate ray sampling rather than suppressing real curvature.
+
+## v0.10.2 device checks
+- [ ] Switch Paint/Bake 10 times with project loaded; maps, camera and paint history remain. Open Bake on cold start and after long session. Safe CPU and Reload room, cancel then retry. 512² bake, 1024² separately. Verify 2D/3D/Split; no painting in Bake.
+- [ ] AO occluded/exposed, Curvature neutral/edges/cavities/both, generators inside black and white masks, absent/stale input, 0 intensity, blur coverage, replace map.
+- [ ] Levels after another effect; real histogram changes, markers no jump, RGB channels and Alpha, Undo, save/reopen old and new projects.

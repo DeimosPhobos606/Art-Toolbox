@@ -9,3 +9,6 @@ Actual sampled 128×128 input of the selected effect (after upstream effects), R
 Static and mock tests, CPU bake regression, pure parameter/histogram tests. No physical iPad or browser WebGL validation here.
 
 26 checks executed on the integrated candidate: six JS modules, static bindings and cache alignment, old/new parameter compatibility, histogram/marker math, full CPU worker regression and mock workspace mount/restore/disposal without a WebGL renderer. Final guard changes passed syntax checks. No browser GPU validation.
+
+## v0.10.3 layout hotfix
+Bake host and nested dock no longer use legacy aside elements; generic aside positioning scoped to Paint #side. Left dock in normal flex flow, no inherited right:66px offset or nested UI zoom. Clamp resized dock width to actual parent size, reserve viewport space, keep controls and labels within the column. No changes to bake/paint algorithms or data. Versioned PWA cache updated.
